@@ -19,7 +19,7 @@
     "qrcode-generator": "^2.0.4"
   },
   "devDependencies": {
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.11",
     "@vitejs/plugin-legacy": "^8.2.4",
     "acorn": "^8.19.0",
     "jsdom": "^31.0.1",
