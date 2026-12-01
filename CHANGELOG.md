@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.10.0](https://github.com/Pepijnvdliefvoort/thuisbios/compare/v1.9.0...v1.10.0) (2026-12-01)
+
+
+### Features
+
+* **ios:** iPhone app with picture-in-picture ([#314](https://github.com/Pepijnvdliefvoort/thuisbios/issues/314)) ([852f862](https://github.com/Pepijnvdliefvoort/thuisbios/commit/852f8626beaf29690fe195bd864fc14b754299ff))
+* **remote:** clear button in search field and focus search on tab re-tap ([#312](https://github.com/Pepijnvdliefvoort/thuisbios/issues/312)) ([2903e11](https://github.com/Pepijnvdliefvoort/thuisbios/commit/2903e11489aa1df53d3fb68deca5b1223650daaa))
+
 ## [1.9.0](https://github.com/Pepijnvdliefvoort/thuisbios/compare/v1.8.1...v1.9.0) (2026-12-01)
 
 
