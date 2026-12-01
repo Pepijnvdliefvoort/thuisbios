@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.8.0](https://github.com/Pepijnvdliefvoort/thuisbios/compare/v1.7.0...v1.8.0) (2026-12-01)
+
+
+### Features
+
+* navy and teal colour theme instead of red ([#297](https://github.com/Pepijnvdliefvoort/thuisbios/issues/297)) ([5eda271](https://github.com/Pepijnvdliefvoort/thuisbios/commit/5eda271c77a3282ad8d0b73e4794a1c3559c7ff4))
+* **remote:** blurred colour preview while images load ([#294](https://github.com/Pepijnvdliefvoort/thuisbios/issues/294)) ([908501a](https://github.com/Pepijnvdliefvoort/thuisbios/commit/908501a04a96c0f1b4bd1019208f2113f1751753))
+* **remote:** clapperboard logo in the top bar and as app icon ([#298](https://github.com/Pepijnvdliefvoort/thuisbios/issues/298)) ([6fc1cb5](https://github.com/Pepijnvdliefvoort/thuisbios/commit/6fc1cb578347a016ec86951b5ae1ae2b5f3cba52))
+* **remote:** refresh screens live when the server reports changes ([#296](https://github.com/Pepijnvdliefvoort/thuisbios/issues/296)) ([8afb792](https://github.com/Pepijnvdliefvoort/thuisbios/commit/8afb7922f9ad7890991529ddb15e3f69d5bbc60a))
+* **remote:** shared-element transition from a tapped card to Details ([#295](https://github.com/Pepijnvdliefvoort/thuisbios/issues/295)) ([104dbd5](https://github.com/Pepijnvdliefvoort/thuisbios/commit/104dbd53c92b5267e9f3ff27d14d6b29fac8a683))
+* **remote:** show cached screen data instantly and refresh in the background ([#293](https://github.com/Pepijnvdliefvoort/thuisbios/issues/293)) ([20dc3a2](https://github.com/Pepijnvdliefvoort/thuisbios/commit/20dc3a2f714481b517568e65e1d40929719caa0a))
+
 ## [1.7.0](https://github.com/Pepijnvdliefvoort/thuisbios/compare/v1.6.0...v1.7.0) (2026-12-01)
 
 
