@@ -1,5 +1,5 @@
 import { useApp } from '../context';
-import { artUrl } from '../jellyfin/art';
+import { artHash, artUrl } from '../jellyfin/art';
 import { episodeLabel } from '../jellyfin/format';
 import { useTick } from '../useTv';
 import { Icon } from './Icon';
@@ -18,7 +18,7 @@ export function MiniPlayer() {
   return (
     <div class="mini">
       <button type="button" class="mini-open" onClick={openNowPlaying} aria-label="Open now playing">
-        <Img class="mini-art" src={artUrl(client.serverUrl, item, 'poster', 88, 132)} />
+        <Img class="mini-art" src={artUrl(client.serverUrl, item, 'poster', 88, 132)} hash={artHash(item, 'poster')} />
         <span class="mini-text">
           <span class="mini-title">{item.Name}</span>
           {subtitle ? <span class="mini-sub">{subtitle}</span> : null}

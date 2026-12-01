@@ -18,7 +18,7 @@ import { CollectionDetails } from './CollectionDetails';
 import { DetailsExtras } from '../components/DetailsExtras';
 import { Skeleton } from '../components/Skeleton';
 import { useApp } from '../context';
-import { artUrl, artUrls } from '../jellyfin/art';
+import { artHash, artHashes, artUrl, artUrls } from '../jellyfin/art';
 import { warmBitrate } from '../jellyfin/bitrate';
 import { findPlayTarget, resumeTicks } from '../jellyfin/playTarget';
 import { chooseSeasonId } from '../jellyfin/seasons';
@@ -423,6 +423,8 @@ function DetailsBody({ item, reloaders, refresh }: { item: BaseItem; reloaders: 
             blurClass="hero-blur"
             backdrops={artUrls(client.serverUrl, item, 'backdrop', backdropW, backdropH)}
             poster={artUrl(client.serverUrl, item, 'poster', 480, 720)}
+            backdropHashes={artHashes(item, 'backdrop')}
+            posterHash={artHash(item, 'poster')}
           />
           <div class="hero-fade" />
           <div class="details-hero-body">
@@ -456,13 +458,13 @@ function DetailsBody({ item, reloaders, refresh }: { item: BaseItem; reloaders: 
   return (
     <>
       <div class="hero">
-        <Img class="hero-img" src={artUrls(client.serverUrl, item, 'backdrop', backdropW, backdropH)} />
+        <Img class="hero-img" src={artUrls(client.serverUrl, item, 'backdrop', backdropW, backdropH)} hash={artHashes(item, 'backdrop')} />
         <div class="hero-fade" />
       </div>
       <div class="details-content">
         <div class="details-head">
           <div class="details-main">
-            <Img class="poster" src={artUrl(client.serverUrl, item, 'poster', 240, 360)} />
+            <Img class="poster" src={artUrl(client.serverUrl, item, 'poster', 240, 360)} hash={artHash(item, 'poster')} />
             <div class="details-text">
               {eyebrow}
               <h1>{item.Name}</h1>
@@ -669,7 +671,7 @@ function Episodes({
             <li key={ep.Id} class={current ? 'ep current' : 'ep'}>
               <button type="button" class="ep-open" onClick={() => onOpen(ep.Id)}>
                 <span class="ep-art">
-                  <Img src={artUrl(client.serverUrl, ep, 'thumb', desktop ? 480 : 320, desktop ? 270 : 180)} />
+                  <Img src={artUrl(client.serverUrl, ep, 'thumb', desktop ? 480 : 320, desktop ? 270 : 180)} hash={artHash(ep, 'thumb')} />
                   {saved ? (
                     <span class="dl-mark" role="img" aria-label="Downloaded">
                       <Icon name="downloadDone" size={14} />

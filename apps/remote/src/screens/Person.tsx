@@ -29,7 +29,9 @@ export function PersonScreen({ id, name, onBack }: { id: string; name: string; o
         <Icon name="back" size={26} />
       </button>
       <div class="person-head">
-        <PersonPhoto id={id} name={name} tag={info && info.ImageTags ? info.ImageTags.Primary : undefined} size={size} />
+        <PersonPhoto id={id} name={name} tag={info && info.ImageTags ? info.ImageTags.Primary : undefined}
+          hash={info && info.ImageTags && info.ImageTags.Primary && info.ImageBlurHashes && info.ImageBlurHashes.Primary ? info.ImageBlurHashes.Primary[info.ImageTags.Primary] : undefined}
+          size={size} />
         <div class="person-text">
           <h1>{info ? info.Name : name}</h1>
           {born ? <p class="person-born">Born {born}</p> : null}

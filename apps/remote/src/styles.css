@@ -180,7 +180,7 @@ html.scroll-locked .scroller { overflow-y: hidden; }
 .card:active .card-art { transform: scale(0.97); }
 .card-art { transition: transform 0.12s; }
 
-.img { display: block; width: 100%; height: 100%; background: var(--surface); overflow: hidden; }
+.img { display: block; width: 100%; height: 100%; background: var(--surface) center / 100% 100% no-repeat; overflow: hidden; }
 /* iOS: no image drag or long-press menu, so a press on a poster still scrolls the page. */
 .img img { opacity: 0; transition: opacity 0.25s ease-out; display: block; width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; pointer-events: none; }
 .img img.loaded { opacity: 1; }
