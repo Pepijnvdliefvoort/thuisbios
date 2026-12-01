@@ -81,8 +81,13 @@ everyone's requests instead: open ones first, with **Added** and **Dismiss** but
 under **Handled** (where **Reopen** undoes a choice). A red number on the Requests tab counts the open
 requests; it is read when the app starts and when you come back to it. Other users get no number.
 
-In Search, a title the owner marked **Added** shows **In library**, and one marked **Dismiss** shows
-**Request** again, so it can be asked for once more. Search reads the latest state with every new search.
+In Search, a title the owner marked **Added** shows **Coming soon** until Jellyfin really has it; then it
+appears among the normal results. One marked **Dismiss** shows **Request** again, so it can be asked for
+once more. Search reads the latest state with every new search.
+
+Once the app finds an added title in Jellyfin (the app checks when it is opened, at most every
+10 minutes), the requester sees a **Now in the library** card on Home. It stays until tapped or closed,
+for at most 30 days.
 
 The requests are stored in `.thuisbios/requests.json` next to `samsung-tv.json`, never in the project.
 

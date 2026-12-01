@@ -52,7 +52,7 @@ export function hasAnyRequest(suggestion: Suggestion, requests: TitleRequest[]):
   return requests.some((r) => matches(suggestion, r));
 }
 
-/** 'requested' for an open request, else 'added' when one arrived in the library, else 'none' (also when only dismissed). */
+/** 'requested' for an open request, else 'added' when the owner marked one added, else 'none' (also when only dismissed). */
 export function requestState(suggestion: Suggestion, requests: TitleRequest[]): 'requested' | 'added' | 'none' {
   if (isRequested(suggestion, requests)) return 'requested';
   return requests.some((r) => r.status === 'added' && matches(suggestion, r)) ? 'added' : 'none';
