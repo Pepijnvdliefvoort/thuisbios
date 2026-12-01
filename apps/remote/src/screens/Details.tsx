@@ -35,6 +35,7 @@ import { splitQuickActions, type QuickActionId } from '../detailsActions';
 import { trailerSource } from '../jellyfin/trailers';
 import { isDownloadable } from '../offline/downloadIndex';
 import { usePullToRefresh } from '../usePullToRefresh';
+import { pendingArt } from '../viewTransition';
 
 /** Marks an item (or a season or series, which Jellyfin applies to all episodes) watched or unwatched, then refreshes. */
 function useSetWatched(refresh: () => Promise<unknown>) {
@@ -74,19 +75,23 @@ export function Details({ id, onBack }: { id: string; onBack: () => void }) {
       </button>
       {item.data && item.data.Type === 'BoxSet' ? <CollectionDetails item={item.data} reloaders={reloaders} /> : null}
       {item.data && item.data.Type !== 'BoxSet' ? <DetailsBody item={item.data} reloaders={reloaders} refresh={refresh} /> : null}
-      {item.loading && !item.data ? desktop ? <DetailsSkeleton /> : <PhoneDetailsSkeleton /> : null}
+      {item.loading && !item.data ? desktop ? <DetailsSkeleton art={pendingArt(id)} /> : <PhoneDetailsSkeleton art={pendingArt(id)} /> : null}
       {item.error ? <p class="empty pad-top">Couldn't load this item.</p> : null}
     </div>
   );
 }
 
 /** Phone placeholder while the item loads: hero image, title, a meta line, buttons and a few text lines. */
-function PhoneDetailsSkeleton() {
+function PhoneDetailsSkeleton({ art }: { art: string }) {
   return (
     <div class="details-skel-phone" role="status" aria-label="Loading">
       <Skeleton class="skel-hero" />
       <div class="skel-body">
-        <Skeleton class="skel-title" />
+        {/* Where the poster lands: it shows the tapped card's image, so the card can grow into it before the item has loaded. */}
+        <div class="skel-main">
+          <span class="skel-poster-slot">{art ? <Img src={art} /> : null}</span>
+          <Skeleton class="skel-title" />
+        </div>
         <div class="skel-row">
           <Skeleton class="skel-chip" />
           <Skeleton class="skel-chip" />
@@ -110,9 +115,10 @@ function PhoneDetailsSkeleton() {
 }
 
 /** Desktop placeholder for the cinematic header while the item loads. */
-function DetailsSkeleton() {
+function DetailsSkeleton({ art }: { art: string }) {
   return (
     <div class="details-hero details-skel" role="status" aria-label="Loading">
+      {art ? <Img class="hero-img hero-blur" src={art} /> : null}
       <div class="hero-fade" />
       <div class="details-hero-body">
         <Skeleton class="skel-title" />

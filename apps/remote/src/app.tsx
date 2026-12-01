@@ -26,6 +26,7 @@ import { SignIn } from './screens/SignIn';
 import { enterLandscapeFullscreen } from './fullscreen';
 import { parseConnectParam } from './jellyfin/quickConnect';
 import { clearSession, getDeviceId, loadAudioLang, loadPendingConnect, loadProgressQueue, loadSession, saveProgressQueue, saveSession, savePendingConnect } from './storage';
+import { openDetails } from './viewTransition';
 import { cacheClear } from './queryCache';
 import { SCROLLER_ID, getScroller, scrollOffset, scrollToOffset } from './scroller';
 import { DownloadEngine } from './offline/downloadEngine';
@@ -236,7 +237,8 @@ function Shell({
   // Keep the tab's scroll position while a screen is open on top of it.
   const savedScroll = useRef(0);
   const open = !!top;
-  useEffect(() => {
+  // A layout effect: a closing Details transition looks for its card right after the update, so the scroll must be back by then.
+  useLayoutEffect(() => {
     scrollToOffset(open ? 0 : savedScroll.current);
   }, [open]);
   // Screens stacked on top of each other are remounted when one is popped: put the page back where it was.
@@ -304,7 +306,7 @@ function Shell({
     toast,
     openItem: (id) => {
       remember();
-      nav.push({ kind: 'details', id });
+      openDetails(() => nav.push({ kind: 'details', id }), id);
     },
     openPerson: (id, name) => {
       remember();

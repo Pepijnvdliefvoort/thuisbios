@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { isIOS } from './iosGlass';
 import type { BaseItem } from './jellyfin/types';
+import { closeDetails, shouldAnimateBack } from './viewTransition';
 
 /** A screen pushed on top of the current tab. */
 export type Screen = { kind: 'details'; id: string } | { kind: 'nowPlaying' }
@@ -34,6 +36,8 @@ export function useNav() {
   const [tab, setTabState] = useState<Tab>('home');
   const stackRef = useRef(stack);
   stackRef.current = stack;
+  // Set by the on-screen Back button just before history.back(): lets a pop that we started be told from an iOS swipe-back.
+  const viaButton = useRef(false);
 
   useEffect(() => {
     try {
@@ -43,7 +47,13 @@ export function useNav() {
     }
     const onPop = (event: PopStateEvent) => {
       const depth = depthOf(event.state);
-      setStack((s) => (depth < s.length ? s.slice(0, depth) : s));
+      const pop = () => setStack((s) => (depth < s.length ? s.slice(0, depth) : s));
+      const top = stackRef.current[stackRef.current.length - 1];
+      // Only Details animates (the poster shrinks back into its card); the player and other screens just switch.
+      if (top && top.kind === 'details' && depth < stackRef.current.length && shouldAnimateBack(isIOS(navigator), viaButton.current)) {
+        closeDetails(pop, top.id);
+      } else pop();
+      viaButton.current = false;
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
@@ -66,6 +76,7 @@ export function useNav() {
     if (stackRef.current.length === 0) return;
     // popstate does the actual pop; fall back to a direct pop when history cannot go back.
     const before = stackRef.current.length;
+    viaButton.current = true;
     history.back();
     setTimeout(() => setStack((s) => (s.length >= before ? s.slice(0, before - 1) : s)), 150);
   };

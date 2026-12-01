@@ -6,6 +6,7 @@ import { findPlayTarget, isPlayable, resumeTicks } from '../jellyfin/playTarget'
 import type { BaseItem } from '../jellyfin/types';
 import { isWatched } from '../jellyfin/watched';
 import { useDesktop } from '../useDesktop';
+import { markCard } from '../viewTransition';
 import { Icon } from './Icon';
 import { Img } from './Img';
 
@@ -64,8 +65,12 @@ export function MediaCard({
     }
   };
   const card = (
-    <button type="button" class={`card card-${shape}${current ? ' is-current' : ''}`} aria-current={current ? 'true' : undefined} onClick={() => openItem(item.Id)}>
-      <span class="card-art">
+    <button type="button" class={`card card-${shape}${current ? ' is-current' : ''}`} aria-current={current ? 'true' : undefined} onClick={(e) => {
+        markCard(e.currentTarget.querySelector<HTMLElement>('.card-art'), item.Id);
+        openItem(item.Id);
+      }}
+    >
+      <span class="card-art" data-card-id={item.Id}>
         <Img src={artUrl(client.serverUrl, item, shape === 'poster' ? 'poster' : 'thumb', w, h)} hash={artHash(item, shape === 'poster' ? 'poster' : 'thumb')} />
         {desktop ? <span class="card-shade" /> : null}
         {saved ? (
