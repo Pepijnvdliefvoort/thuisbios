@@ -1790,3 +1790,9 @@ button.rs-row:active { background: var(--surface-2); }
   .arrived-card { background: var(--glass); border: 1px solid var(--hairline); border-left: 3px solid var(--ok); border-radius: 14px; }
   .arrived .req-poster { width: 44px; height: 66px; border-radius: 6px; }
 }
+
+/* Quality badges on the details page and in episode rows: resolution, HDR, audio. Neutral outlined chips. */
+.quality-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.quality-badge { display: inline-block; padding: 0 6px; border: 1px solid rgba(143, 164, 184, 0.55); border-radius: 4px; color: var(--muted); font-size: 11px; font-weight: 600; line-height: 1.55; letter-spacing: 0.02em; white-space: nowrap; }
+.meta-badges .quality-badge { font-size: 12px; }
+.ep-sub .quality-badge { margin-left: 6px; font-size: 10.5px; vertical-align: 1px; }

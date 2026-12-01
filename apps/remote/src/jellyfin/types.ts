@@ -165,6 +165,13 @@ export interface MediaStream {
   /** Video picture size in pixels. */
   Height?: number;
   Width?: number;
+  /** "SDR" or "HDR". */
+  VideoRange?: string;
+  /** "SDR", "HDR10", "HDR10Plus", "HLG", "DOVI", "DOVIWithHDR10" and so on. */
+  VideoRangeType?: string;
+  /** Codec profile, e.g. "Dolby Digital Plus + Dolby Atmos" or "DTS-HD MA + DTS:X". */
+  Profile?: string;
+  ChannelLayout?: string;
 }
 
 /** One playable version of an item, from a PlaybackInfo response. */
