@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import type { Tab } from '../nav';
 import { getScroller } from '../scroller';
 import { Icon } from './Icon';
+import { Logo } from './Logo';
 import { TABS } from './TabBar';
 import { HeaderActions } from './HeaderActions';
 
@@ -66,7 +67,7 @@ export function TopBar({
   return (
     <header class={scrolled ? 'topbar solid' : 'topbar'}>
       <button type="button" class="brand" aria-label="Thuisbios, go to Home" onClick={onHome}>
-        Thuisbios
+        <Logo size={34} />
       </button>
       <nav class="topbar-tabs" aria-label="Main">
         {TABS.map((t) => (
