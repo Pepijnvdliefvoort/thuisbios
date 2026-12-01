@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
-import { enterLandscapeFullscreen, exitLandscapeFullscreen, supportsElementFullscreen } from './fullscreen';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { enterLandscapeFullscreen, exitLandscapeFullscreen, lockOrientation, supportsElementFullscreen } from './fullscreen';
 
 interface FakeOptions {
   enabled?: boolean;
@@ -102,5 +102,36 @@ describe('exitLandscapeFullscreen', () => {
   });
   it('does not throw without an orientation API', () => {
     expect(() => exitLandscapeFullscreen(fakeDoc().doc, {} as unknown as Screen)).not.toThrow();
+  });
+});
+
+describe('lockOrientation', () => {
+  // The preferred orientation is module state: put it back so the other tests see landscape.
+  afterEach(() => lockOrientation('landscape', fakeDoc().doc, fakeScreen().scr));
+
+  it('locks the orientation while fullscreen', () => {
+    const { doc } = fakeDoc({ fullscreen: true });
+    const lock = vi.fn(() => Promise.resolve());
+    lockOrientation('portrait', doc, fakeScreen(lock).scr);
+    expect(lock).toHaveBeenCalledWith('portrait');
+  });
+  it('does not lock outside fullscreen', () => {
+    const lock = vi.fn(() => Promise.resolve());
+    lockOrientation('portrait', fakeDoc().doc, fakeScreen(lock).scr);
+    expect(lock).not.toHaveBeenCalled();
+  });
+  it('makes the next fullscreen entry lock that orientation', async () => {
+    lockOrientation('portrait', fakeDoc().doc, fakeScreen().scr);
+    const lock = vi.fn(() => Promise.resolve());
+    enterLandscapeFullscreen(fakeDoc().doc, fakeScreen(lock).scr);
+    await flush();
+    expect(lock).toHaveBeenCalledWith('portrait');
+  });
+  it('survives a rejected lock, a missing API and a throwing lock', async () => {
+    const { doc } = fakeDoc({ fullscreen: true });
+    expect(() => lockOrientation('landscape', doc, fakeScreen(() => Promise.reject(new Error('x'))).scr)).not.toThrow();
+    expect(() => lockOrientation('landscape', doc, {} as unknown as Screen)).not.toThrow();
+    expect(() => lockOrientation('landscape', doc, fakeScreen(() => { throw new Error('x'); }).scr)).not.toThrow();
+    await flush();
   });
 });

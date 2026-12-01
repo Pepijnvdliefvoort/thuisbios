@@ -741,6 +741,99 @@ input:focus { outline: none; border-color: var(--accent); }
 .pc-loading { position: absolute; top: 50%; left: 50%; display: flex; flex-direction: column; align-items: center; gap: 8px; margin: -36px 0 0 -40px; width: 80px; font-size: 13px; }
 .pc-spinner { width: 36px; height: 36px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, 0.3); border-top-color: #fff; animation: ptr-spin 0.8s linear infinite; }
 
+/* Portrait playback (phone, "Portrait" chosen, viewport portrait): the stage is not turned. The video sits at the top, full width and 16:9, below a
+   header that keeps clear of the status bar (and the iOS blur band); information and controls fill the rest and never hide, as nothing covers the picture.
+   Sizes follow the stage (a size container), so they never depend on innerHeight. Only opacity and transform animate. */
+.player-stage.upright {
+  background: var(--bg);
+  --up-vtop: calc(var(--ui-top) + 52px);
+  --up-vh: calc(100cqw * 9 / 16);
+  --up-vbot: calc(100cqh - var(--up-vtop) - var(--up-vh));
+}
+.player-stage.upright .player-video-host, .player-stage.upright .player-tap { inset: auto; top: var(--up-vtop); left: 0; right: 0; height: var(--up-vh); }
+.player-stage.upright .player-video-host { background: #000; }
+.player-stage.upright .seek-hint { top: var(--up-vtop); bottom: auto; height: var(--up-vh); }
+.player-stage.upright .player-subs { bottom: calc(var(--up-vbot) + 8px); padding: 0 6%; }
+.player-stage.upright .player-subs.raised { transform: none; }
+.player-stage.upright .player-subs span { font-size: 15px; font-size: clamp(12px, 3.8cqw, 18px); }
+.player-stage.upright .skip-intro-overlay { right: 12px; bottom: calc(var(--up-vbot) + 12px); }
+.player-stage.upright .next-card.overlay { left: calc(var(--gutter) + var(--st-l)); right: calc(var(--gutter) + var(--st-r)); bottom: calc(var(--st-b) + 12px); width: auto; z-index: 4; }
+.pc-up .pcu-head {
+  position: absolute; top: 0; left: 0; right: 0; height: var(--up-vtop); padding: var(--ui-top) 8px 0 calc(var(--st-l) + 4px);
+  display: flex; align-items: center; pointer-events: none; animation: pcu-in 0.22s ease-out both;
+}
+.pc-up .pcu-head .pc-btn { pointer-events: auto; }
+.pcu-bigplay {
+  position: absolute; top: calc(var(--up-vtop) + var(--up-vh) / 2); left: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.5); opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+}
+.pcu-bigplay .icon { margin-left: 3px; }
+.pcu-bigplay.on { opacity: 1; }
+.pc-up .pc-loading { top: calc(var(--up-vtop) + var(--up-vh) / 2); }
+.pcu-panel {
+  position: absolute; left: 0; right: 0; top: calc(var(--up-vtop) + var(--up-vh)); bottom: 0; display: flex; flex-direction: column;
+  overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; pointer-events: auto; animation: pcu-in 0.22s ease-out both;
+  padding: 20px calc(var(--gutter) + var(--st-r)) calc(var(--st-b) + 20px) calc(var(--gutter) + var(--st-l));
+}
+/* The next-episode card takes the bottom of the screen: the panel ends above it and drops its extras (the countdown is short, and the card can be cancelled). */
+.player-stage.upright .next-card.overlay { padding: 10px 12px; }
+.player-stage.upright .next-thumb { width: 112px; height: 63px; margin-right: 12px; }
+.player-stage.upright .next-actions { margin-top: 8px; }
+.player-stage.has-card .pcu-panel { bottom: calc(var(--st-b) + 12px + 140px); padding-bottom: 8px; }
+.player-stage.has-card .pcu-chips, .player-stage.has-card .pcu-overview { display: none; }
+@media (max-height: 700px) { .player-stage.has-card .pcu-info { display: none; } }
+.pcu-info { flex: none; }
+.pcu-eyebrow { color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pcu-title { margin-top: 4px; font-size: 22px; font-weight: 800; line-height: 1.2; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.pcu-overview { margin-top: 10px; color: var(--muted); font-size: 14px; line-height: 1.45; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+@media (max-height: 700px) { .pcu-overview { display: none; } }
+.pcu-controls { flex: 1 0 auto; padding: 20px 0 8px; display: flex; flex-direction: column; justify-content: center; gap: 22px; }
+.pcu-progress { display: flex; flex-direction: column; gap: 2px; }
+.pcu-scrub { flex: none; height: 32px; }
+.pcu-scrub::before { left: -12px; right: -12px; }
+.pcu-scrub .pc-track { height: 5px; border-radius: 3px; }
+.pcu-scrub .pc-thumb { width: 16px; height: 16px; margin: -8px 0 0 -8px; }
+.pcu-times { display: flex; justify-content: space-between; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.pcu-times span:first-child { color: var(--fg); }
+.pcu-transport { display: flex; align-items: center; justify-content: center; gap: 12px; }
+.pcu-skip { width: 56px; height: 56px; }
+.pcu-ep { width: 48px; height: 48px; }
+.pcu-play { width: 76px; height: 76px; background: var(--fg); color: #111; }
+.pc-up.paused .pcu-play .icon { margin-left: 4px; }
+@media (max-width: 359px) {
+  .pcu-transport { gap: 6px; }
+  .pcu-skip { width: 50px; height: 50px; }
+  .pcu-ep { width: 42px; height: 42px; }
+  .pcu-play { width: 68px; height: 68px; }
+}
+.pcu-chips { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pcu-chips > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+.pcu-chip {
+  display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 12px; border-radius: 22px;
+  background: var(--surface); border: 1px solid rgba(255, 255, 255, 0.06); color: var(--fg); font-size: 14px; font-weight: 600;
+}
+@media (max-height: 700px) {
+  .pcu-panel { padding-top: 14px; }
+  .pcu-controls { gap: 14px; padding-top: 14px; }
+  .pcu-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pcu-chip { flex: 1 1 64px; min-width: 0; min-height: 58px; flex-direction: column; justify-content: center; gap: 4px; padding: 6px 2px; border-radius: 16px; font-size: 11px; }
+  .pcu-chip span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+.pcu-chip:active { transform: scale(0.96); }
+.pcu-chip.on { color: var(--accent); }
+.pc-up .pc-backdrop { z-index: 5; background: rgba(0, 0, 0, 0.5); }
+.pc-up .pc-panel {
+  z-index: 6; left: 0; right: 0; bottom: 0; min-width: 0; max-width: none; max-height: 60cqh; padding: 8px 8px calc(var(--st-b) + 10px);
+  border-radius: 20px 20px 0 0; background: var(--surface); animation: pcu-sheet 0.22s ease-out both;
+}
+html.ios-glass .pc-up .pc-panel { border-radius: 20px 20px 0 0; }
+.pc-up .pc-panel button { min-height: 48px; font-size: 16px; }
+.pc-up .pc-panel.pc-chapters { width: auto; }
+.pc-up .pc-panel.pc-chapters button { min-height: 56px; }
+@keyframes pcu-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes pcu-sheet { from { transform: translateY(24px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .pc-up .pcu-head, .pcu-panel, .pc-up .pc-panel { animation-duration: 1ms; } .pcu-bigplay { transition: none; } }
+
 /* Requests */
 .tab-icon { position: relative; display: block; }
 .badge {

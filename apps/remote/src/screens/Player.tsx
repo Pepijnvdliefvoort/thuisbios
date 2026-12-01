@@ -6,7 +6,7 @@ import { PlayerControls } from '../components/PlayerControls';
 import { useScrubInfo } from '../components/ScrubPreview';
 import { NextEpisodeCard } from '../components/NextEpisodeCard';
 import { useApp } from '../context';
-import { exitLandscapeFullscreen, supportsElementFullscreen } from '../fullscreen';
+import { exitLandscapeFullscreen, lockOrientation, supportsElementFullscreen } from '../fullscreen';
 import { artUrl } from '../jellyfin/art';
 import { defaultAudioIndex, listAudio, pickInitialAudio } from '../jellyfin/audio';
 import { useMediaSession } from '../mediaSession';
@@ -39,9 +39,12 @@ import { useOnline } from '../offline/useOnline';
 import { usePosters } from '../offline/usePosters';
 import { createCacheStore } from '../offline/downloadStore';
 import { useViewportPortrait } from '../useViewportPortrait';
+import { playerLayout } from '../playerOrientation';
 
 /** The picture quality picked in the player. Lives for the app session only: the next episode keeps it, a fresh start is Auto. */
 let sessionQuality: QualityId = 'auto';
+/** Phone: play upright (portrait layout) instead of landscape. Lives for the app session only, like the quality: the next episode keeps it. */
+let sessionUpright = false;
 /** What Auto asks for once it has to cap a big picture: the 1080p level. */
 const AUTO_CAP = requestFor(AUTO_REENCODE_MAX_HEIGHT, null);
 
@@ -134,6 +137,11 @@ interface Loaded {
  * fullscreen or lock the orientation, so when the viewport is portrait the whole stage is turned 90° with CSS
  * (only on a touch device: a narrow desktop window never rotates).
  *
+ * On a phone the bottom bar has a Portrait / Landscape button (`upright`, kept for the app session). With Portrait on
+ * the stage is never turned: while the viewport is portrait the video sits on top, 16:9, and the information and
+ * controls fill the rest of the screen (see playerOrientation.ts); a phone turned sideways shows the normal landscape
+ * layout. Where the browser allows it (Android, fullscreen) the screen orientation is locked to match.
+ *
  * With a mouse (`mouse`): moving the pointer shows the controls (they hide 3 s later, or at once when the pointer
  * leaves the window), a click plays / pauses, a double click toggles fullscreen, the bottom bar
  * gets volume and fullscreen buttons, and the keys in playerKeys.ts work.
@@ -176,8 +184,20 @@ export function Player({
   const [now, setNow] = useState(0);
   const portrait = useViewportPortrait();
   const coarse = useMediaQuery(COARSE_QUERY);
-  const rotated = portrait && coarse;
   const mouse = useFinePointer();
+  const [upright, setUpright] = useState(sessionUpright);
+  const { rotated, uprightLayout, canChoose } = playerLayout({ portrait, coarse, mouse, upright });
+  const toggleUpright = () => {
+    const next = !upright;
+    sessionUpright = next;
+    setUpright(next);
+    // Where the browser allows it (Android, in fullscreen) the screen turns with the choice. Still inside the tap.
+    lockOrientation(next ? 'portrait' : 'landscape');
+  };
+  // A player that opens with the remembered choice asks for its orientation too (also read when fullscreen starts).
+  useEffect(() => {
+    if (canChoose) lockOrientation(sessionUpright ? 'portrait' : 'landscape');
+  }, [canChoose]);
   // Preview frames while scrubbing; they come from the server, so a download played offline has none.
   const { source: scrubSource, chapters } = useScrubInfo(
     client,
@@ -1112,6 +1132,11 @@ export function Player({
   };
   // A phone tap shows or hides the controls. With a mouse a click plays / pauses and a double click toggles fullscreen.
   const toggleControls = () => {
+    // Portrait: nothing covers the picture and the controls never hide, so a tap plays or pauses.
+    if (uprightLayout) {
+      togglePlay();
+      return;
+    }
     if (shown && !busy) setShown(false);
     else interact();
   };
@@ -1189,7 +1214,7 @@ export function Player({
         </div>
       ) : (
         <div
-          class={'player-stage' + (rotated ? ' rotated' : '') + (mouse ? (controlsUp ? ' up' : ' idle') : '')}
+          class={'player-stage' + (rotated ? ' rotated' : '') + (uprightLayout ? ' upright' : '') + (uprightLayout && card && card.show ? ' has-card' : '') + (mouse ? (controlsUp ? ' up' : ' idle') : '')}
           onMouseMove={mouse ? onMouseMove : undefined}
           onMouseLeave={mouse ? onMouseLeave : undefined}
         >
@@ -1218,6 +1243,9 @@ export function Player({
             duration={duration}
             buffered={buffered}
             rotated={rotated}
+            uprightLayout={uprightLayout}
+            overview={item.Overview}
+            orientation={canChoose ? { upright, onToggle: toggleUpright } : undefined}
             tracks={tracks}
             selected={subSel}
             audioTracks={audioTracks}
