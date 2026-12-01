@@ -59,7 +59,7 @@ export function Details({ id, onBack }: { id: string; onBack: () => void }) {
   useEffect(() => {
     if (!offline) warmBitrate(client);
   }, [client, offline]);
-  const item = useAsync(() => client.item(session.userId, id), [client, session.userId, id]);
+  const item = useAsync(() => client.item(session.userId, id), [client, session.userId, id], `item:${session.userId}:${id}`);
   // Children (next episode, seasons, episodes) register their reloads here so a pull refreshes them too.
   const reloaders = useRef(new Set<() => Promise<void>>());
   const pageRef = useRef<HTMLDivElement>(null);
@@ -142,6 +142,7 @@ function DetailsBody({ item, reloaders, refresh }: { item: BaseItem; reloaders: 
   const target = useAsync<BaseItem | null>(
     () => findPlayTarget(client, session.userId, item),
     [client, session.userId, item.Id],
+    `target:${session.userId}:${item.Id}`,
   );
 
   useRegisterReload(reloaders, target.reload);
@@ -555,13 +556,14 @@ function Episodes({
 }) {
   const { client, session, tv, toast, playHere, downloads } = useApp();
   const desktop = useDesktop();
-  const seasons = useAsync(() => client.seasons(session.userId, seriesId), [client, session.userId, seriesId]);
+  const seasons = useAsync(() => client.seasons(session.userId, seriesId), [client, session.userId, seriesId], `seasons:${session.userId}:${seriesId}`);
   const [picked, setPicked] = useState<string | null>(null);
   // Follows initialSeasonId (it may load late) until the user taps a pill.
   const seasonId = chooseSeasonId(picked, initialSeasonId, seasons.data);
   const episodes = useAsync<BaseItem[]>(
     () => (seasonId ? client.episodes(session.userId, seriesId, seasonId) : Promise.resolve([])),
     [client, session.userId, seriesId, seasonId],
+    `episodes:${session.userId}:${seriesId}:${seasonId}`,
   );
   // Taps that are not confirmed by a refresh yet, by episode id.
   const [pending, setPending] = useState<Record<string, boolean>>({});

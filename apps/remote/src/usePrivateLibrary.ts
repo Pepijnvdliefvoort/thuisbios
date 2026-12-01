@@ -3,6 +3,7 @@ import type { JellyfinClient } from './jellyfin/client';
 import { withPrivacyFilter } from './jellyfin/privacy';
 import { emptyPrivateSet, hasPrivateLibrary, isPrivateItem, loadPrivateSet, type PrivateSet } from './jellyfin/privateLibrary';
 import type { Session } from './jellyfin/types';
+import { cacheClear } from './queryCache';
 import { loadPrivateIds, loadShowPrivate, savePrivateIds, saveShowPrivate } from './storage';
 
 /** How long the first screens wait for the private library before they show what they have (a slow or missing network). */
@@ -48,7 +49,12 @@ export function usePrivateLibrary(base: JellyfinClient, session: Session): { cli
       clearTimeout(timer);
     };
   }, [base, session.userId]);
-  const client = useMemo(() => (showPrivate ? base : withPrivacyFilter(base, set)), [base, set, showPrivate]);
+  // Cached screen data may hold private titles (or hide them): drop it whenever the filter, the user or the private set changes.
+  // This runs while rendering, before the screens read the cache for the new client.
+  const client = useMemo(() => {
+    cacheClear();
+    return showPrivate ? base : withPrivacyFilter(base, set);
+  }, [base, set, showPrivate]);
   const privacy = useMemo<PrivacyApi>(
     () => ({
       hasPrivate: hasPrivateLibrary(set),

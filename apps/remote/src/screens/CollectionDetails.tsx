@@ -15,6 +15,7 @@ export function CollectionDetails({ item, reloaders }: { item: BaseItem; reloade
   const films = useAsync<BaseItem[]>(
     () => client.boxSetItems(session.userId, item.Id).then(releaseOrder),
     [client, session.userId, item.Id],
+    `boxset:${session.userId}:${item.Id}`,
   );
   useRegisterReload(reloaders, films.reload);
   const list = films.data || [];
