@@ -5,6 +5,7 @@ import { Grid } from '../components/Row';
 import { GridSkeleton } from '../components/Skeleton';
 import { MediaCard, type CardShape } from '../components/MediaCard';
 import { SuggestionList, suggestionKey } from '../components/SuggestionList';
+import { Icon } from '../components/Icon';
 import { useApp } from '../context';
 import type { BaseItem } from '../jellyfin/types';
 import { describeRequestsError, type Suggestion } from '../requests';
@@ -14,6 +15,7 @@ import { loadRecentSearches, saveRecentSearches } from '../storage';
 import { useDesktop } from '../useDesktop';
 import { useAsync } from '../useAsync';
 import { usePullToRefresh } from '../usePullToRefresh';
+import { registerSearchInput } from '../searchFocus';
 
 export const SEARCH_DEBOUNCE_MS = 300;
 
@@ -40,6 +42,17 @@ export function Search() {
   const [recent, setRecent] = useState<string[]>(loadRecentSearches);
   const [text, setText] = useState('');
   const [term, setTerm] = useState('');
+  const inputRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    registerSearchInput(inputRef.current);
+    return () => registerSearchInput(null);
+  }, []);
+  // Focus runs inside the tap: iOS only opens the keyboard from a user gesture.
+  const clearText = () => {
+    setText('');
+    setTerm('');
+    if (inputRef.current) inputRef.current.focus();
+  };
   useEffect(() => {
     const id = setTimeout(() => setTerm(text.trim()), SEARCH_DEBOUNCE_MS);
     return () => clearTimeout(id);
@@ -153,17 +166,25 @@ export function Search() {
     <div class="page" ref={pageRef}>
       <PullSpinner pull={pull} />
       <div class="searchbox">
-        <input
-          type="search"
-          inputMode="search"
-          enterKeyHint="search"
-          placeholder="Movies, shows, episodes"
-          autoCapitalize="none"
-          autoCorrect="off"
-          value={text}
-          onInput={(e) => setText((e.target as HTMLInputElement).value)}
-          aria-label="Search"
-        />
+        <div class="searchfield">
+          <input
+            ref={inputRef}
+            type="search"
+            inputMode="search"
+            enterKeyHint="search"
+            placeholder="Movies, shows, episodes"
+            autoCapitalize="none"
+            autoCorrect="off"
+            value={text}
+            onInput={(e) => setText((e.target as HTMLInputElement).value)}
+            aria-label="Search"
+          />
+          {text ? (
+            <button type="button" class="search-clear" aria-label="Clear search" onPointerDown={(e) => e.preventDefault()} onClick={clearText}>
+              <Icon name="close" size={20} />
+            </button>
+          ) : null}
+        </div>
       </div>
       {desktop && !text.trim() && recent.length > 0 ? (
         <div class="recent">
