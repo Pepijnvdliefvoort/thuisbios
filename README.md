@@ -82,6 +82,8 @@ Phone and desktop app (`apps/remote`):
   (Dashboard > Users > SyncPlay access).
 - A Jellyfin library named "Prive" or "Private" stays hidden by default; a per-device switch in the account menu shows it.
 - Play on the TV, Now Playing remote (transport, tracks, subtitle timing, chapters) and TV volume.
+- iPhone app (`apps/ios`): the same app in a small native shell, installed for free with SideStore. It adds
+  picture-in-picture: a button in the player floats the video while you browse or use other apps.
 
 TV page (`apps/tv`, Tizen 4.0):
 
@@ -115,6 +117,8 @@ and phone app, one Docker image) runs next to Jellyfin, including the relay for 
 3. Optional, skip intro: [docs/server/intro-skipper.md](docs/server/intro-skipper.md). Scrub previews: [docs/server/trickplay.md](docs/server/trickplay.md).
 4. Phone app, TV pairing and title requests: [docs/remote/setup.md](docs/remote/setup.md).
 5. TV page (the TV's built-in browser): [docs/tv/dev-setup.md](docs/tv/dev-setup.md).
+6. Optional, iPhone app with picture-in-picture (free, from a Windows PC): [docs/ios/install.md](docs/ios/install.md).
+   Each release attaches `Thuisbios.ipa`, built unsigned on a GitHub macOS runner.
 
 Tip, several versions of a film: keep the files in one folder and name them `Title (Year) - 4K.mp4` and
 `Title (Year) - 1080p.mp4`. Jellyfin then shows one film with both versions.
@@ -136,6 +140,7 @@ node scripts/screenshots/capture.mjs   # regenerate the screenshots
 ```text
 apps/tv/       Samsung Tizen 4.0 TV page (Preact + TypeScript + Vite)
 apps/remote/   phone and desktop PWA, plus the relay (TV volume, title requests)
+apps/ios/      iPhone app: Capacitor shell that opens the hosted phone app (built in CI as .ipa)
 docs/          plan and setup guides (server, remote, tv), images
 scripts/       repo tooling, mock Jellyfin and screenshots
 server/        Windows helper scripts (Pester tests), Linux compose file and update timer
