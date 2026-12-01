@@ -8,7 +8,7 @@ import { ScrubPreview, useScrubInfo } from '../components/ScrubPreview';
 import { MenuSheet } from '../components/MenuSheet';
 import { NextEpisodeCard } from '../components/NextEpisodeCard';
 import { useApp } from '../context';
-import { artUrl } from '../jellyfin/art';
+import { artHash, artUrl } from '../jellyfin/art';
 import { nextArmedAt, nextEpisodeCard, planNextEpisode } from '../jellyfin/nextEpisode';
 import { chapterAt, markerFractions } from '../jellyfin/chapters';
 import { activeIntro, type MediaSegment } from '../jellyfin/segments';
@@ -109,7 +109,7 @@ export function NowPlaying({ onBack, onClose }: { onBack: () => void; onClose: (
   return (
     <div class="nowplaying">
       <TopBar onBack={onBack} />
-      <Img class="np-art" src={artUrl(client.serverUrl, item, 'thumb', 640, 360)} />
+      <Img class="np-art" src={artUrl(client.serverUrl, item, 'thumb', 640, 360)} hash={artHash(item, 'thumb')} />
       <div class="np-text">
         {subtitle ? <p class="np-sub">{subtitle}</p> : null}
         <h1>{item.Name}</h1>

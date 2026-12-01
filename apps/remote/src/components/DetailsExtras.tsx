@@ -26,6 +26,7 @@ function CollectionRow({ item }: { item: BaseItem }) {
   const found = useAsync(
     () => collectionIndex(client, session.userId).then((index) => collectionOf(index, item.Id)),
     [client, session.userId, item.Id],
+    `collection-of:${session.userId}:${item.Id}`,
   );
   const hit = found.data;
   if (!hit || hit.films.length === 0) return null;
@@ -48,6 +49,6 @@ function CollectionRow({ item }: { item: BaseItem }) {
 /** Up to 12 titles like `item`. Hidden while loading, on an error and when there are none. */
 function SimilarRow({ item }: { item: BaseItem }) {
   const { client, session } = useApp();
-  const similar = useAsync(() => client.similar(session.userId, item.Id, SIMILAR_LIMIT), [client, session.userId, item.Id]);
+  const similar = useAsync(() => client.similar(session.userId, item.Id, SIMILAR_LIMIT), [client, session.userId, item.Id], `similar:${session.userId}:${item.Id}`);
   return <Row title="More like this" items={similar.data || []} shape="poster" />;
 }

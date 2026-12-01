@@ -25,6 +25,13 @@ const LOREM = [
   'Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.',
 ];
 const HUES = [350, 8, 28, 200, 218, 238, 262, 285, 172, 150];
+// Blurhashes of a gradient in each item's colour (one per hue in HUES), like the ImageBlurHashes Jellyfin returns.
+const BLURHASH = {
+  8: 'L1BLOz05%brw05_GafS2%bafRTjI', 28: 'L3BMCu06thr]06.Lf6WWthf6RTjI', 150: 'L33BgDQ8kYkRQ8lCbHe.kYbHemj?',
+  172: 'L13BBfL#impGL#m#bKadimbKf_k7', 200: 'L13A8FOfi,o|Ofmga3a^i,a3gGkU', 218: 'L13I[EKVr|bvKVvtRSj;r|RSo@g1',
+  238: 'L14_9^1C$TX91C]aWCf4$TWCScbH', 262: 'L282^*1V,vSi1V|%aya_,vayN?W;', 285: 'L2Aax91Vw@j_1V]QwhWnw@whJjSd',
+  350: 'L1BKqN08$|r^08^caKSf$|aKR.j]',
+};
 const GENRES = ['Drama', 'Comedy', 'Thriller', 'Sci-Fi', 'Adventure', 'Mystery', 'Animation', 'Fantasy', 'Romance', 'Action', 'Documentary'];
 const RATINGS = ['PG', 'PG-13', 'TV-14', 'TV-PG', 'R', 'TV-MA'];
 
@@ -205,7 +212,7 @@ const PEOPLE = FIRST.map((first, i) => {
 function crewFor(index, withPeople = true) {
   if (!withPeople) return [];
   const pick = (offset) => PEOPLE[(index * 3 + offset) % PEOPLE.length];
-  const entry = (person, Type, Role) => ({ Id: person.Id, Name: person.Name, Type, ...(Role ? { Role } : {}), ...(person.ImageTags ? { PrimaryImageTag: 'x' } : {}) });
+  const entry = (person, Type, Role) => ({ Id: person.Id, Name: person.Name, Type, ...(Role ? { Role } : {}), ...(person.ImageTags ? { PrimaryImageTag: 'x', PrimaryImageBlurHash: BLURHASH[person.hue] } : {}) });
   const actors = [0, 1, 2, 4, 5, 7, 8, 9].map((o, n) => entry(pick(o), 'Actor', ROLES[(index + n * 2) % ROLES.length]));
   return [...actors, entry(pick(10), 'Director'), entry(pick(11), 'Writer'), entry(pick(13), 'Writer')];
 }
@@ -215,7 +222,19 @@ for (const i of items.values()) {
   if (i.Type === 'Episode') i.people = items.get(i.SeriesId).people.slice(0, 6);
 }
 
-const strip = ({ hue, created, parent, people, lib, ...rest }) => rest; // drop internal fields from API output
+// Every third film and series has no hashes, to exercise the plain placeholder.
+function blurHashes({ hue, ImageTags, BackdropImageTags, Id }) {
+  const hash = BLURHASH[hue];
+  if (!hash || !ImageTags || /[369]$/.test(Id)) return undefined;
+  const byTag = (tag) => (tag ? { [tag]: hash } : undefined);
+  const out = { Primary: byTag(ImageTags.Primary), Thumb: byTag(ImageTags.Thumb), Backdrop: byTag(BackdropImageTags && BackdropImageTags[0]) };
+  for (const k of Object.keys(out)) if (!out[k]) delete out[k];
+  return out;
+}
+const strip = ({ hue, created, parent, people, lib, ...rest }) => {
+  const ImageBlurHashes = blurHashes({ hue, ...rest });
+  return ImageBlurHashes ? { ...rest, ImageBlurHashes } : rest; // drop internal fields from API output
+};
 const episodesOf = (seriesId) => [...items.values()].filter((i) => i.Type === 'Episode' && i.SeriesId === seriesId);
 
 /** The first unwatched episode of a series that the user started, like Jellyfin's Next Up. */
@@ -1048,7 +1067,11 @@ function createSyncPlay() {
     socket.on('error', close);
   }
 
-  return { route, upgrade, session };
+  // Dev helper: pushes a server message (such as UserDataChanged) to every connected socket.
+  const broadcast = (message) => {
+    for (const deviceId of sockets.keys()) write(deviceId, message);
+  };
+  return { route, upgrade, session, broadcast };
 }
 
 // ---------- chapters ----------
@@ -1116,6 +1139,21 @@ export function startMock({ port = 8097, quickConnectAuthenticated = process.env
         }
         if (process.env.MOCK_LOG === '1') process.stderr.write(`[mock-jellyfin] user data ${m[1]} ${JSON.stringify(data)}\n`);
         if (i) i.UserData = { ...i.UserData, ...(data.PlaybackPositionTicks !== undefined ? { PlaybackPositionTicks: data.PlaybackPositionTicks } : {}), LastPlayedDate: new Date().toISOString() };
+        empty();
+      });
+      return;
+    }
+    // POST /__mock/emit with a body like {"MessageType":"UserDataChanged","Data":{"UserDataList":[{"ItemId":"..."}]}}
+    // pushes that message to the open sockets, to try live updates.
+    if (req.method === 'POST' && path === '/__mock/emit') {
+      let body = '';
+      req.on('data', (c) => (body += c));
+      req.on('end', () => {
+        try {
+          syncPlay.broadcast(JSON.parse(body || '{}'));
+        } catch {
+          // ignore a broken body
+        }
         empty();
       });
       return;

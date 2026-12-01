@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { Logo } from './components/Logo';
 import { MiniPlayer } from './components/MiniPlayer';
 import { TabBar } from './components/TabBar';
 import { Toast } from './components/Toast';
@@ -26,6 +27,8 @@ import { SignIn } from './screens/SignIn';
 import { enterLandscapeFullscreen } from './fullscreen';
 import { parseConnectParam } from './jellyfin/quickConnect';
 import { clearSession, getDeviceId, loadAudioLang, loadPendingConnect, loadProgressQueue, loadSession, saveProgressQueue, saveSession, savePendingConnect } from './storage';
+import { openDetails } from './viewTransition';
+import { cacheClear } from './queryCache';
 import { SCROLLER_ID, getScroller, scrollOffset, scrollToOffset } from './scroller';
 import { DownloadEngine } from './offline/downloadEngine';
 import { itemJsonKey } from './offline/downloadKeys';
@@ -44,6 +47,7 @@ import { isDesktop, useDesktop } from './useDesktop';
 import { useBottomInset } from './useBottomInset';
 import { useScrollerRefresh } from './useScrollerRefresh';
 import { usePrivateLibrary } from './usePrivateLibrary';
+import { useLiveUpdates, useServerSocket } from './useLiveUpdates';
 import { useSyncPlay } from './useSyncPlay';
 import { useTv } from './useTv';
 
@@ -99,6 +103,7 @@ export function App() {
         pending.current = null;
       }}
       onSignOut={(wasExpired) => {
+        cacheClear();
         clearSession();
         setExpired(!!wasExpired);
         setSession(null);
@@ -147,7 +152,8 @@ function Shell({
   };
   const tv = useTv(baseClient, session.userId, getDeviceId(), toast);
   const requests = useRequests(session);
-  const syncplay = useSyncPlay(baseClient, session, toast);
+  const socket = useServerSocket(session);
+  const syncplay = useSyncPlay(baseClient, session, socket, toast);
 
   // The download queue lives as long as the app, so progress keeps going while the user browses.
   const engine = useMemo(() => {
@@ -216,6 +222,8 @@ function Shell({
     }
   }, []);
 
+  // Server pushes (watched state, library changes) reload the visible data; never while offline.
+
   // Counts playback endings so Home can refresh its Resume watching row.
   const [playbackEnded, setPlaybackEnded] = useState(0);
   const [libraryChanged, setLibraryChanged] = useState(0);
@@ -224,6 +232,7 @@ function Shell({
     phone: nav.stack.length > 0 && nav.stack[nav.stack.length - 1].kind === 'player',
   };
   const top = visibleTop(offline, nav.stack);
+  const onLiveChange = useLiveUpdates(socket, offline, playing.phone);
   const tab = effectiveTab(offline, nav.tab);
   const prevPlaying = useRef(playing);
   useEffect(() => {
@@ -234,9 +243,36 @@ function Shell({
   // Keep the tab's scroll position while a screen is open on top of it.
   const savedScroll = useRef(0);
   const open = !!top;
-  useEffect(() => {
+  // A layout effect: a closing Details transition looks for its card right after the update, so the scroll must be back by then.
+  useLayoutEffect(() => {
     scrollToOffset(open ? 0 : savedScroll.current);
   }, [open]);
+  // Screens stacked on top of each other are remounted when one is popped: put the page back where it was.
+  // Cached data renders on the first pass, so the page is tall enough again at once.
+  const stackScroll = useRef<number[]>([]);
+  const lastScroll = useRef(0);
+  const prevDepth = useRef(0);
+  useEffect(() => {
+    const el = getScroller();
+    if (!el) return;
+    const onScroll = () => {
+      lastScroll.current = el.scrollTop;
+    };
+    el.addEventListener('scroll', onScroll, { passive: true });
+    return () => el.removeEventListener('scroll', onScroll);
+  }, []);
+  useLayoutEffect(() => {
+    const depth = nav.stack.length;
+    const before = prevDepth.current;
+    prevDepth.current = depth;
+    if (depth > before && before > 0) {
+      stackScroll.current[before] = lastScroll.current;
+      scrollToOffset(0);
+    } else if (depth < before && depth > 0) {
+      scrollToOffset(stackScroll.current[depth] || 0);
+    }
+    stackScroll.current.length = Math.min(stackScroll.current.length, depth + 1);
+  }, [nav.stack.length]);
   const remember = () => {
     if (nav.stack.length === 0) savedScroll.current = scrollOffset();
   };
@@ -272,11 +308,12 @@ function Shell({
     playbackEnded,
     libraryChanged,
     refreshLibrary: () => setLibraryChanged((n) => n + 1),
+    onLiveChange,
     offline,
     toast,
     openItem: (id) => {
       remember();
-      nav.push({ kind: 'details', id });
+      openDetails(() => nav.push({ kind: 'details', id }), id);
     },
     openPerson: (id, name) => {
       remember();
@@ -357,7 +394,7 @@ function Shell({
             {desktop ? null : (
               <header class="header">
                 <button type="button" class="brand" aria-label="Thuisbios, go to Home" onClick={goHome}>
-                  Thuisbios
+                  <Logo size={30} />
                 </button>
                 <HeaderActions onSignOut={signOut} />
               </header>

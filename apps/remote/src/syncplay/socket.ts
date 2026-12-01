@@ -16,35 +16,39 @@ export function socketUrl(serverUrl: string, token: string, deviceId: string): s
 
 export type SocketStatus = 'closed' | 'connecting' | 'open';
 
-export interface SyncPlaySocketOptions {
+/** One decoded frame from the server (`MessageType` and `Data`, anything else is ignored). */
+export interface SocketMessage {
+  MessageType?: string;
+  Data?: unknown;
+}
+
+export interface ServerSocketOptions {
   serverUrl: string;
   token: string;
   deviceId: string;
-  onMessage: (msg: SyncPlayMessage) => void;
-  /** Called on every status change. A reconnect shows as connecting -> open again. */
-  onStatus?: (status: SocketStatus) => void;
   /** Injectable for tests. */
   WebSocketCtor?: typeof WebSocket;
 }
 
-export interface SyncPlaySocket {
-  /**
-   * Starts connecting (no-op when already started) and resolves once the socket is open, so New / Join can be
-   * posted without missing the replies. While `open()` has been called the socket reconnects by itself; the
-   * promise only covers the first connection and rejects if `close()` is called before it opens.
-   */
-  open(): Promise<void>;
+/**
+ * The ONE Jellyfin WebSocket of a signed-in session. It answers the server's keep-alive request, reconnects with
+ * backoff (capped at 30 s) and fans every message out to its listeners: SyncPlay and live updates.
+ */
+export interface ServerSocket {
+  /** Starts connecting (no-op when already started) and keeps reconnecting until `stop()`. */
+  start(): void;
   /** Closes for good and stops reconnecting. */
-  close(): void;
+  stop(): void;
   status(): SocketStatus;
+  /** Listens to every message; returns the unsubscribe function. */
+  subscribe(listener: (msg: SocketMessage) => void): () => void;
+  /** Listens to status changes (a reconnect shows as connecting -> open again). */
+  subscribeStatus(listener: (status: SocketStatus) => void): () => void;
+  /** Connects again now, skipping the backoff wait. With `force` an open socket is replaced too (it may be dead after the app slept). */
+  reconnect(force?: boolean): void;
 }
 
-/**
- * The Jellyfin WebSocket as the phone needs it for SyncPlay: opened on demand (only while in or joining a
- * group), answers the server's keep-alive request, reconnects with backoff, and delivers parsed SyncPlay
- * messages (everything else is dropped).
- */
-export function createSyncPlaySocket(opts: SyncPlaySocketOptions): SyncPlaySocket {
+export function createServerSocket(opts: ServerSocketOptions): ServerSocket {
   const Ctor = opts.WebSocketCtor ?? WebSocket;
   let ws: WebSocket | null = null;
   let started = false;
@@ -52,12 +56,13 @@ export function createSyncPlaySocket(opts: SyncPlaySocketOptions): SyncPlaySocke
   let attempt = 0;
   let retryTimer: ReturnType<typeof setTimeout> | undefined;
   let keepAliveTimer: ReturnType<typeof setInterval> | undefined;
-  let pending: { promise: Promise<void>; resolve: () => void; reject: (e: Error) => void } | null = null;
+  const listeners = new Set<(msg: SocketMessage) => void>();
+  const statusListeners = new Set<(status: SocketStatus) => void>();
 
   const setStatus = (s: SocketStatus) => {
     if (status === s) return;
     status = s;
-    opts.onStatus?.(s);
+    statusListeners.forEach((fn) => fn(s));
   };
   const clearKeepAlive = () => {
     if (keepAliveTimer !== undefined) clearInterval(keepAliveTimer);
@@ -69,15 +74,36 @@ export function createSyncPlaySocket(opts: SyncPlaySocketOptions): SyncPlaySocke
       if (socket.readyState === 1) socket.send(JSON.stringify({ MessageType: 'KeepAlive' }));
     }, ms);
   };
+  const clearRetry = () => {
+    if (retryTimer !== undefined) clearTimeout(retryTimer);
+    retryTimer = undefined;
+  };
+  const detach = () => {
+    const socket = ws;
+    ws = null;
+    clearKeepAlive();
+    if (socket) {
+      socket.onclose = null;
+      socket.onmessage = null;
+      socket.onopen = null;
+      try {
+        socket.close();
+      } catch {
+        // Already closed.
+      }
+    }
+  };
 
   const schedule = () => {
     if (!started) return;
+    clearRetry();
     retryTimer = setTimeout(connect, reconnectDelayMs(attempt));
     attempt++;
   };
 
   function connect() {
     if (!started) return;
+    retryTimer = undefined;
     setStatus('connecting');
     let socket: WebSocket;
     try {
@@ -93,25 +119,21 @@ export function createSyncPlaySocket(opts: SyncPlaySocketOptions): SyncPlaySocke
       attempt = 0;
       startKeepAlive(socket, DEFAULT_KEEP_ALIVE_MS);
       setStatus('open');
-      pending?.resolve();
-      pending = null;
     };
     socket.onmessage = (event) => {
       if (ws !== socket) return;
-      const text = String(event.data);
-      let json: { MessageType?: string; Data?: unknown } | null = null;
+      let json: SocketMessage | null = null;
       try {
-        json = JSON.parse(text);
+        json = JSON.parse(String(event.data));
       } catch {
         return;
       }
-      if (!json) return;
+      if (!json || typeof json !== 'object') return;
       if (json.MessageType === 'ForceKeepAlive') {
         if (typeof json.Data === 'number') startKeepAlive(socket, keepAliveIntervalMs(json.Data));
         return;
       }
-      const msg = parseSyncPlayMessage(json);
-      if (msg) opts.onMessage(msg);
+      listeners.forEach((fn) => fn(json as SocketMessage));
     };
     socket.onclose = () => {
       if (ws !== socket) return;
@@ -124,8 +146,76 @@ export function createSyncPlaySocket(opts: SyncPlaySocketOptions): SyncPlaySocke
   }
 
   return {
+    start() {
+      if (started) return;
+      started = true;
+      attempt = 0;
+      connect();
+    },
+    stop() {
+      started = false;
+      clearRetry();
+      detach();
+      setStatus('closed');
+    },
+    status: () => status,
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    subscribeStatus(listener) {
+      statusListeners.add(listener);
+      return () => statusListeners.delete(listener);
+    },
+    reconnect(force = false) {
+      if (!started) return;
+      if (status === 'open' && !force) return;
+      if (status === 'connecting' && !force && retryTimer === undefined) return;
+      clearRetry();
+      detach();
+      attempt = 0;
+      connect();
+    },
+  };
+}
+
+export interface SyncPlaySocketOptions {
+  /** The session's shared socket. */
+  socket: ServerSocket;
+  onMessage: (msg: SyncPlayMessage) => void;
+  /** Called on every status change. A reconnect shows as connecting -> open again. */
+  onStatus?: (status: SocketStatus) => void;
+}
+
+export interface SyncPlaySocket {
+  /**
+   * Starts listening (and starts the shared socket when it is not running) and resolves once it is open, so New /
+   * Join can be posted without missing the replies. The promise rejects if `close()` is called before it opens.
+   */
+  open(): Promise<void>;
+  /** Stops listening. The shared socket itself stays up for the other listeners. */
+  close(): void;
+  status(): SocketStatus;
+}
+
+/** SyncPlay's view of the shared socket: delivers parsed SyncPlay messages (everything else is dropped). */
+export function createSyncPlaySocket(opts: SyncPlaySocketOptions): SyncPlaySocket {
+  const { socket } = opts;
+  let unsubscribe: Array<() => void> = [];
+  let pending: { promise: Promise<void>; resolve: () => void; reject: (e: Error) => void } | null = null;
+
+  const settle = (s: SocketStatus) => {
+    opts.onStatus?.(s);
+    if (s === 'open') {
+      pending?.resolve();
+      pending = null;
+    }
+  };
+
+  return {
     open() {
-      if (!pending && status !== 'open') {
+      const open = socket.status() === 'open';
+      if (!pending && !open) {
         let resolve!: () => void;
         let reject!: (e: Error) => void;
         const promise = new Promise<void>((res, rej) => {
@@ -135,34 +225,24 @@ export function createSyncPlaySocket(opts: SyncPlaySocketOptions): SyncPlaySocke
         pending = { promise, resolve, reject };
         promise.catch(() => undefined);
       }
-      if (!started) {
-        started = true;
-        attempt = 0;
-        connect();
+      if (unsubscribe.length === 0) {
+        unsubscribe = [
+          socket.subscribe((raw) => {
+            const msg = parseSyncPlayMessage(raw);
+            if (msg) opts.onMessage(msg);
+          }),
+          socket.subscribeStatus(settle),
+        ];
+        socket.start();
       }
-      return status === 'open' ? Promise.resolve() : pending!.promise;
+      return socket.status() === 'open' ? Promise.resolve() : pending!.promise;
     },
     close() {
-      started = false;
-      if (retryTimer !== undefined) clearTimeout(retryTimer);
-      retryTimer = undefined;
-      clearKeepAlive();
-      const socket = ws;
-      ws = null;
-      if (socket) {
-        socket.onclose = null;
-        socket.onmessage = null;
-        socket.onopen = null;
-        try {
-          socket.close();
-        } catch {
-          // Already closed.
-        }
-      }
-      setStatus('closed');
+      unsubscribe.forEach((fn) => fn());
+      unsubscribe = [];
       pending?.reject(new Error('SyncPlay socket closed'));
       pending = null;
     },
-    status: () => status,
+    status: () => (unsubscribe.length > 0 ? socket.status() : 'closed'),
   };
 }

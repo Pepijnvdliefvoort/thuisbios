@@ -5,6 +5,7 @@ import { authenticateByName } from '../jellyfin/client';
 import { describeSignInError, isServerAddressError } from '../jellyfin/errors';
 import type { Session } from '../jellyfin/types';
 import { loadServerUrl, saveServerUrl } from '../storage';
+import { Logo } from '../components/Logo';
 import { useDesktop } from '../useDesktop';
 
 /** Desktop backdrop: columns of abstract poster tiles. Hue, column offset and tile heights come from a fixed pattern, so it never changes between renders. */
@@ -69,6 +70,7 @@ export function SignIn({
 
   const page = (
     <main class="signin">
+      <Logo size={56} />
       <div class="signin-logo">Thuisbios</div>
       {connecting ? (
         <p class="signin-banner" role="status">

@@ -1,11 +1,11 @@
-// Generates the PWA icons (PNG) with built-in modules only: a TV remote control (light rounded body, red power button, D-pad with OK button, two rows of small keys) on the dark brand background.
+// Generates the PWA icons (PNG) with built-in modules only: the Thuisbios clapperboard logo (teal-to-blue gradient) centred on the navy brand background, anti-aliased by supersampling.
 // Run: npm run icons -w apps/remote
 import { deflateSync } from 'node:zlib';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
-const BG = [0x0b, 0x0b, 0x10];
-const ACCENT = [0xe5, 0x09, 0x14];
-const WHITE = [0xf2, 0xf2, 0xf5];
+const BG = [0x07, 0x10, 0x1a];
+const TEAL = [0x5e, 0xea, 0xd4];
+const BLUE = [0x38, 0xbd, 0xf8];
 
 const crcTable = Array.from({ length: 256 }, (_, n) => {
   let c = n;
@@ -52,56 +52,80 @@ function png(size, pixel) {
 }
 
 const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
-/** Anti-aliased coverage by 4x4 supersampling. */
-const coverage = (inside, u, v, px) => {
-  let n = 0;
-  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) if (inside(u + ((i + 0.5) / 4 - 0.5) * px, v + ((j + 0.5) / 4 - 0.5) * px)) n++;
-  return n / 16;
+
+// Logo geometry in the 64x64 viewBox; the mark spans x 10..54 (44 units), centred on y = 34.2 (see Logo.tsx).
+const BODY = { x: 10, y: 27, w: 44, h: 27, r: 4.3 };
+const ARM = { x: 10, y: 15.2, w: 44, h: 10, r: 2.5 };
+const ROT = { cx: 10, cy: 25.2, a: (-14 * Math.PI) / 180 };
+const CUTS = [
+  [[15.28, 26.2], [20.78, 14.2], [25.62, 14.2], [20.12, 26.2]],
+  [[27.6, 26.2], [33.1, 14.2], [37.94, 14.2], [32.44, 26.2]],
+  [[39.92, 26.2], [45.42, 14.2], [50.26, 14.2], [44.76, 26.2]],
+];
+const CENTER = { x: 32, y: 34.2 };
+const FILL = 0.64; // share of the icon width taken by the 44-unit mark
+
+const inRRect = (px, py, { x, y, w, h, r }) => {
+  const dx = Math.max(Math.abs(px - (x + w / 2)) - (w / 2 - r), 0);
+  const dy = Math.max(Math.abs(py - (y + h / 2)) - (h / 2 - r), 0);
+  return dx * dx + dy * dy <= r * r;
 };
+const inPoly = (px, py, pts) => {
+  let inside = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const [xi, yi] = pts[i];
+    const [xj, yj] = pts[j];
+    if (yi > py !== yj > py && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+};
+/** Gradient colour at a point of a shape: diagonal, top-left to bottom-right of its own bounding box. */
+const grad = (px, py, { x, y, w, h }) => mix(TEAL, BLUE, Math.min(1, Math.max(0, ((px - x) / w + (py - y) / h) / 2)));
+
+/** Colour of the logo at a point in viewBox units, or null for background. */
+function logoAt(px, py) {
+  if (inRRect(px, py, BODY)) return grad(px, py, BODY);
+  // Inverse-rotate into the arm's own frame.
+  const dx = px - ROT.cx;
+  const dy = py - ROT.cy;
+  const c = Math.cos(-ROT.a);
+  const s = Math.sin(-ROT.a);
+  const qx = ROT.cx + dx * c - dy * s;
+  const qy = ROT.cy + dx * s + dy * c;
+  if (inRRect(qx, qy, ARM) && !CUTS.some((p) => inPoly(qx, qy, p))) return grad(qx, qy, ARM);
+  return null;
+}
 
 /** `scale` shrinks the mark so the maskable icon keeps it inside the safe zone (center 80%). */
-function icon(size, { scale, rounded }) {
-  const px = 1 / size;
-  // TV remote: light rounded body, red power button, dark D-pad ring with a light OK button, 2x3 dark buttons.
-  const circle = (cx, cy, r) => (u, v) => (u - 0.5 - cx * scale) ** 2 + (v - 0.5 - cy * scale) ** 2 <= (r * scale) ** 2;
-  const body = (u, v) => {
-    const hw = 0.18 * scale;
-    const hh = 0.36 * scale;
-    const r = 0.1 * scale;
-    const dx = Math.max(Math.abs(u - 0.5) - (hw - r), 0);
-    const dy = Math.max(Math.abs(v - 0.5) - (hh - r), 0);
-    return dx * dx + dy * dy <= r * r;
-  };
-  const power = circle(0, -0.265, 0.05);
-  const dpad = circle(0, -0.07, 0.125);
-  const ok = circle(0, -0.07, 0.055);
-  const keys = [];
-  for (const cy of [0.145, 0.255]) for (const cx of [-0.098, 0, 0.098]) keys.push(circle(cx, cy, 0.036));
-  const corner = (u, v) => {
-    if (!rounded) return true;
-    const r = 0.22;
-    const dx = Math.max(Math.abs(u - 0.5) - (0.5 - r), 0);
-    const dy = Math.max(Math.abs(v - 0.5) - (0.5 - r), 0);
-    return dx * dx + dy * dy <= r * r;
-  };
+function icon(size, { scale }) {
+  const unit = (FILL * scale * size) / 44; // pixels per viewBox unit
+  const N = 4; // N x N supersampling
   return png(size, (u, v) => {
-    const bgCover = coverage(corner, u, v, px);
-    let c = BG;
-    c = mix(c, WHITE, coverage(body, u, v, px));
-    c = mix(c, ACCENT, coverage(power, u, v, px));
-    c = mix(c, BG, coverage(dpad, u, v, px));
-    c = mix(c, WHITE, coverage(ok, u, v, px));
-    for (const k of keys) c = mix(c, BG, coverage(k, u, v, px));
-    // Outside the rounded corners keep the background (PNG has no alpha here); fine for a dark icon.
-    return bgCover < 1 ? mix(BG, c, bgCover) : c;
+    const x0 = u * size;
+    const y0 = v * size;
+    let r = 0;
+    let g = 0;
+    let b = 0;
+    for (let i = 0; i < N; i++) {
+      for (let j = 0; j < N; j++) {
+        const sx = x0 + (i + 0.5) / N;
+        const sy = y0 + (j + 0.5) / N;
+        const col = logoAt(CENTER.x + (sx - size / 2) / unit, CENTER.y + (sy - size / 2) / unit) || BG;
+        r += col[0];
+        g += col[1];
+        b += col[2];
+      }
+    }
+    const n = N * N;
+    return [Math.round(r / n), Math.round(g / n), Math.round(b / n)];
   });
 }
 
 const out = new URL('../public/', import.meta.url);
 mkdirSync(out, { recursive: true });
 const write = (name, buf) => writeFileSync(new URL(name, out), buf);
-write('icon-192.png', icon(192, { scale: 1, rounded: false }));
-write('icon-512.png', icon(512, { scale: 1, rounded: false }));
-write('icon-maskable-512.png', icon(512, { scale: 0.8, rounded: false }));
-write('apple-touch-icon.png', icon(180, { scale: 1, rounded: false }));
+write('icon-192.png', icon(192, { scale: 1 }));
+write('icon-512.png', icon(512, { scale: 1 }));
+write('icon-maskable-512.png', icon(512, { scale: 0.8 }));
+write('apple-touch-icon.png', icon(180, { scale: 1 }));
 console.log('Icons written to apps/remote/public');

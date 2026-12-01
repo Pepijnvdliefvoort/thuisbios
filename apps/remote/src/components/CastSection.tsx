@@ -10,7 +10,7 @@ import { Img } from './Img';
 const PAGE = 0.9;
 
 /** Round photo, or the person's initials when there is no photo (or it fails to load). `size` is the CSS size in px. */
-export function PersonPhoto({ id, name, tag, size, class: cls = '' }: { id: string; name: string; tag?: string; size: number; class?: string }) {
+export function PersonPhoto({ id, name, tag, hash, size, class: cls = '' }: { id: string; name: string; tag?: string; hash?: string; size: number; class?: string }) {
   const { client } = useApp();
   const [failed, setFailed] = useState(false);
   // 2x of the CSS size, so it is sharp on a dense screen.
@@ -20,7 +20,7 @@ export function PersonPhoto({ id, name, tag, size, class: cls = '' }: { id: stri
       <span class="person-initials" aria-hidden="true">
         {initials(name)}
       </span>
-      {url ? <Img class="person-img" src={url} onExhausted={() => setFailed(true)} /> : null}
+      {url ? <Img class="person-img" src={url} hash={hash} onExhausted={() => setFailed(true)} /> : null}
     </span>
   );
 }
@@ -60,7 +60,7 @@ export function CastSection({ item }: { item: BaseItem }) {
     <div class="row-scroll cast-scroll" ref={scroller} onScroll={desktop ? sync : undefined}>
       {cast.map((p) => (
         <button key={p.Id} type="button" class="cast-card" onClick={() => openPerson(p.Id, p.Name)}>
-          <PersonPhoto id={p.Id} name={p.Name} tag={p.PrimaryImageTag} size={size} />
+          <PersonPhoto id={p.Id} name={p.Name} tag={p.PrimaryImageTag} hash={p.PrimaryImageBlurHash} size={size} />
           <span class="cast-name">{p.Name}</span>
           {p.Role ? <span class="cast-role">{p.Role}</span> : null}
         </button>

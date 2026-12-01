@@ -18,7 +18,7 @@ import { CollectionDetails } from './CollectionDetails';
 import { DetailsExtras } from '../components/DetailsExtras';
 import { Skeleton } from '../components/Skeleton';
 import { useApp } from '../context';
-import { artUrl, artUrls } from '../jellyfin/art';
+import { artHash, artHashes, artUrl, artUrls } from '../jellyfin/art';
 import { warmBitrate } from '../jellyfin/bitrate';
 import { findPlayTarget, resumeTicks } from '../jellyfin/playTarget';
 import { chooseSeasonId } from '../jellyfin/seasons';
@@ -28,6 +28,7 @@ import { primePlayerVideo } from '../playerVideo';
 import { resolveStart } from '../offline/startPosition';
 import { canAddToList, isInList, myListToggle } from '../jellyfin/myList';
 import { allWatched, isWatched, watchedToggle, type WatchedScope } from '../jellyfin/watched';
+import { affectsItem } from '../liveUpdates';
 import { useAsync, useRegisterReload, type Reloaders } from '../useAsync';
 import { useDesktop } from '../useDesktop';
 import { useScrollLock } from '../useScrollLock';
@@ -35,6 +36,7 @@ import { splitQuickActions, type QuickActionId } from '../detailsActions';
 import { trailerSource } from '../jellyfin/trailers';
 import { isDownloadable } from '../offline/downloadIndex';
 import { usePullToRefresh } from '../usePullToRefresh';
+import { pendingArt } from '../viewTransition';
 
 /** Marks an item (or a season or series, which Jellyfin applies to all episodes) watched or unwatched, then refreshes. */
 function useSetWatched(refresh: () => Promise<unknown>) {
@@ -54,17 +56,29 @@ function useSetWatched(refresh: () => Promise<unknown>) {
 }
 
 export function Details({ id, onBack }: { id: string; onBack: () => void }) {
-  const { client, session, offline } = useApp();
+  const { client, session, offline, onLiveChange } = useApp();
   // Measure the connection now, so pressing Play does not wait for it.
   useEffect(() => {
     if (!offline) warmBitrate(client);
   }, [client, offline]);
-  const item = useAsync(() => client.item(session.userId, id), [client, session.userId, id]);
+  const item = useAsync(() => client.item(session.userId, id), [client, session.userId, id], `item:${session.userId}:${id}`);
   // Children (next episode, seasons, episodes) register their reloads here so a pull refreshes them too.
   const reloaders = useRef(new Set<() => Promise<void>>());
   const pageRef = useRef<HTMLDivElement>(null);
   const refresh = () => Promise.all([item.reload(), ...Array.from(reloaders.current, (reload) => reload())]);
   const pull = usePullToRefresh(pageRef, refresh);
+  // The server says this item (or its series or season) changed: reload quietly. Series, seasons and collections list children, so any change counts.
+  const live = useRef({ refresh, item: item.data });
+  live.current = { refresh, item: item.data };
+  useEffect(
+    () =>
+      onLiveChange((change) => {
+        const data = live.current.item;
+        const broad = !!data && (data.Type === 'Series' || data.Type === 'Season' || data.Type === 'BoxSet');
+        if (affectsItem(change, [id, data && data.SeriesId, data && data.SeasonId], broad)) void live.current.refresh();
+      }),
+    [onLiveChange, id],
+  );
   const desktop = useDesktop();
   return (
     <div class="details" ref={pageRef}>
@@ -74,19 +88,23 @@ export function Details({ id, onBack }: { id: string; onBack: () => void }) {
       </button>
       {item.data && item.data.Type === 'BoxSet' ? <CollectionDetails item={item.data} reloaders={reloaders} /> : null}
       {item.data && item.data.Type !== 'BoxSet' ? <DetailsBody item={item.data} reloaders={reloaders} refresh={refresh} /> : null}
-      {item.loading && !item.data ? desktop ? <DetailsSkeleton /> : <PhoneDetailsSkeleton /> : null}
+      {item.loading && !item.data ? desktop ? <DetailsSkeleton art={pendingArt(id)} /> : <PhoneDetailsSkeleton art={pendingArt(id)} /> : null}
       {item.error ? <p class="empty pad-top">Couldn't load this item.</p> : null}
     </div>
   );
 }
 
 /** Phone placeholder while the item loads: hero image, title, a meta line, buttons and a few text lines. */
-function PhoneDetailsSkeleton() {
+function PhoneDetailsSkeleton({ art }: { art: string }) {
   return (
     <div class="details-skel-phone" role="status" aria-label="Loading">
       <Skeleton class="skel-hero" />
       <div class="skel-body">
-        <Skeleton class="skel-title" />
+        {/* Where the poster lands: it shows the tapped card's image, so the card can grow into it before the item has loaded. */}
+        <div class="skel-main">
+          <span class="skel-poster-slot">{art ? <Img src={art} /> : null}</span>
+          <Skeleton class="skel-title" />
+        </div>
         <div class="skel-row">
           <Skeleton class="skel-chip" />
           <Skeleton class="skel-chip" />
@@ -110,9 +128,10 @@ function PhoneDetailsSkeleton() {
 }
 
 /** Desktop placeholder for the cinematic header while the item loads. */
-function DetailsSkeleton() {
+function DetailsSkeleton({ art }: { art: string }) {
   return (
     <div class="details-hero details-skel" role="status" aria-label="Loading">
+      {art ? <Img class="hero-img hero-blur" src={art} /> : null}
       <div class="hero-fade" />
       <div class="details-hero-body">
         <Skeleton class="skel-title" />
@@ -142,6 +161,7 @@ function DetailsBody({ item, reloaders, refresh }: { item: BaseItem; reloaders: 
   const target = useAsync<BaseItem | null>(
     () => findPlayTarget(client, session.userId, item),
     [client, session.userId, item.Id],
+    `target:${session.userId}:${item.Id}`,
   );
 
   useRegisterReload(reloaders, target.reload);
@@ -423,6 +443,8 @@ function DetailsBody({ item, reloaders, refresh }: { item: BaseItem; reloaders: 
             blurClass="hero-blur"
             backdrops={artUrls(client.serverUrl, item, 'backdrop', backdropW, backdropH)}
             poster={artUrl(client.serverUrl, item, 'poster', 480, 720)}
+            backdropHashes={artHashes(item, 'backdrop')}
+            posterHash={artHash(item, 'poster')}
           />
           <div class="hero-fade" />
           <div class="details-hero-body">
@@ -456,13 +478,13 @@ function DetailsBody({ item, reloaders, refresh }: { item: BaseItem; reloaders: 
   return (
     <>
       <div class="hero">
-        <Img class="hero-img" src={artUrls(client.serverUrl, item, 'backdrop', backdropW, backdropH)} />
+        <Img class="hero-img" src={artUrls(client.serverUrl, item, 'backdrop', backdropW, backdropH)} hash={artHashes(item, 'backdrop')} />
         <div class="hero-fade" />
       </div>
       <div class="details-content">
         <div class="details-head">
           <div class="details-main">
-            <Img class="poster" src={artUrl(client.serverUrl, item, 'poster', 240, 360)} />
+            <Img class="poster" src={artUrl(client.serverUrl, item, 'poster', 240, 360)} hash={artHash(item, 'poster')} />
             <div class="details-text">
               {eyebrow}
               <h1>{item.Name}</h1>
@@ -555,13 +577,14 @@ function Episodes({
 }) {
   const { client, session, tv, toast, playHere, downloads } = useApp();
   const desktop = useDesktop();
-  const seasons = useAsync(() => client.seasons(session.userId, seriesId), [client, session.userId, seriesId]);
+  const seasons = useAsync(() => client.seasons(session.userId, seriesId), [client, session.userId, seriesId], `seasons:${session.userId}:${seriesId}`);
   const [picked, setPicked] = useState<string | null>(null);
   // Follows initialSeasonId (it may load late) until the user taps a pill.
   const seasonId = chooseSeasonId(picked, initialSeasonId, seasons.data);
   const episodes = useAsync<BaseItem[]>(
     () => (seasonId ? client.episodes(session.userId, seriesId, seasonId) : Promise.resolve([])),
     [client, session.userId, seriesId, seasonId],
+    `episodes:${session.userId}:${seriesId}:${seasonId}`,
   );
   // Taps that are not confirmed by a refresh yet, by episode id.
   const [pending, setPending] = useState<Record<string, boolean>>({});
@@ -669,7 +692,7 @@ function Episodes({
             <li key={ep.Id} class={current ? 'ep current' : 'ep'}>
               <button type="button" class="ep-open" onClick={() => onOpen(ep.Id)}>
                 <span class="ep-art">
-                  <Img src={artUrl(client.serverUrl, ep, 'thumb', desktop ? 480 : 320, desktop ? 270 : 180)} />
+                  <Img src={artUrl(client.serverUrl, ep, 'thumb', desktop ? 480 : 320, desktop ? 270 : 180)} hash={artHash(ep, 'thumb')} />
                   {saved ? (
                     <span class="dl-mark" role="img" aria-label="Downloaded">
                       <Icon name="downloadDone" size={14} />

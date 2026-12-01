@@ -1,4 +1,4 @@
-import { useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { FilterSheet, SortSheet } from '../components/LibrarySheets';
 import { Icon } from '../components/Icon';
 import { PullSpinner } from '../components/PullSpinner';
@@ -18,12 +18,12 @@ type Tab = MediaType | 'BoxSet';
 const TAB_LABELS: Record<Tab, string> = { Movie: 'Movies', Series: 'Shows', BoxSet: 'Collections' };
 
 export function Library() {
-  const { client, session, offline } = useApp();
+  const { client, session, offline, onLiveChange } = useApp();
   const [tab, setTab] = useState<Tab>('Movie');
   const collectionsTab = tab === 'BoxSet';
   // Sort and filters belong to Movies and Shows; the Collections tab keeps the Movies state out of the way.
   const type: MediaType = collectionsTab ? 'Movie' : tab;
-  const boxSets = useAsync(() => (offline ? Promise.resolve([]) : client.boxSets(session.userId)), [client, session.userId, offline]);
+  const boxSets = useAsync(() => (offline ? Promise.resolve([]) : client.boxSets(session.userId)), [client, session.userId, offline], `boxsets:${session.userId}`);
   const hasCollections = !!boxSets.data && boxSets.data.length > 0;
   // Sort and filters are remembered per type, so Movies and Shows keep their own.
   const [views, setViews] = useState<Record<MediaType, LibraryView>>(() => ({
@@ -42,9 +42,14 @@ export function Library() {
   const library = useAsync(
     () => (collectionsTab ? Promise.resolve([]) : client.library(session.userId, type, undefined, view)),
     [client, session.userId, type, viewKey, collectionsTab],
+    `library:${session.userId}:${type}:${viewKey}`,
   );
   const items = collectionsTab ? boxSets : library;
-  const genres = useAsync(() => client.genres(session.userId, type).catch(() => [] as string[]), [client, session.userId, type]);
+  const genres = useAsync(() => client.genres(session.userId, type).catch(() => [] as string[]), [client, session.userId, type], `genres:${session.userId}:${type}`);
+  // The server says something changed: reload the list quietly.
+  const reloadLive = useRef<() => void>(() => undefined);
+  reloadLive.current = () => void items.reload();
+  useEffect(() => onLiveChange(() => reloadLive.current()), [onLiveChange]);
   const desktop = useDesktop();
   const pageRef = useRef<HTMLDivElement>(null);
   const pull = usePullToRefresh(pageRef, () => Promise.all([library.reload(), boxSets.reload()]));
