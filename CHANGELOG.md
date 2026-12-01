@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.9.0](https://github.com/Pepijnvdliefvoort/thuisbios/compare/v1.8.1...v1.9.0) (2026-12-01)
+
+
+### Features
+
+* **remote:** show video and audio quality on the details page ([#308](https://github.com/Pepijnvdliefvoort/thuisbios/issues/308)) ([d6101f6](https://github.com/Pepijnvdliefvoort/thuisbios/commit/d6101f62e2bd54a38bac737c4eb2e9aac0752699))
+
 ## [1.8.1](https://github.com/Pepijnvdliefvoort/thuisbios/compare/v1.8.0...v1.8.1) (2026-12-01)
 
 
