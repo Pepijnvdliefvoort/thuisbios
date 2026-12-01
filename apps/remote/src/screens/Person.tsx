@@ -15,8 +15,8 @@ import { usePullToRefresh } from '../usePullToRefresh';
 export function PersonScreen({ id, name, onBack }: { id: string; name: string; onBack: () => void }) {
   const { client, session } = useApp();
   const desktop = useDesktop();
-  const person = useAsync(() => client.item(session.userId, id), [client, session.userId, id]);
-  const titles = useAsync(() => client.personTitles(session.userId, id), [client, session.userId, id]);
+  const person = useAsync(() => client.item(session.userId, id), [client, session.userId, id], `item:${session.userId}:${id}`);
+  const titles = useAsync(() => client.personTitles(session.userId, id), [client, session.userId, id], `person-titles:${session.userId}:${id}`);
   const pageRef = useRef<HTMLDivElement>(null);
   const pull = usePullToRefresh(pageRef, () => Promise.all([person.reload(), titles.reload()]));
   const info = person.data;
@@ -29,7 +29,9 @@ export function PersonScreen({ id, name, onBack }: { id: string; name: string; o
         <Icon name="back" size={26} />
       </button>
       <div class="person-head">
-        <PersonPhoto id={id} name={name} tag={info && info.ImageTags ? info.ImageTags.Primary : undefined} size={size} />
+        <PersonPhoto id={id} name={name} tag={info && info.ImageTags ? info.ImageTags.Primary : undefined}
+          hash={info && info.ImageTags && info.ImageTags.Primary && info.ImageBlurHashes && info.ImageBlurHashes.Primary ? info.ImageBlurHashes.Primary[info.ImageTags.Primary] : undefined}
+          size={size} />
         <div class="person-text">
           <h1>{info ? info.Name : name}</h1>
           {born ? <p class="person-born">Born {born}</p> : null}
