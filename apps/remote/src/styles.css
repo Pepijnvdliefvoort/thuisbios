@@ -59,7 +59,9 @@ html.scroll-locked .scroller { overflow-y: hidden; }
   padding: var(--ui-top) var(--gutter) 4px;
   background: var(--bg);
 }
-.brand { flex: none; text-align: left; line-height: inherit; font-size: 22px; font-weight: 800; color: var(--accent); letter-spacing: 0.5px; }
+.brand { flex: none; display: flex; align-items: center; justify-content: flex-start; min-height: 40px; min-width: 40px; line-height: 0; }
+.brand .logo, .signin > .logo { display: block; flex: none; }
+.signin > .logo { margin-bottom: 8px; }
 /* Header controls: TV button (pill) and account avatar */
 .header-actions { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .tv-btn {
@@ -971,7 +973,7 @@ button.rs-row:active { background: var(--surface-2); }
   }
   .topbar.solid::before { opacity: 1; }
   .topbar.solid::after { opacity: 0; }
-  .topbar .brand { font-size: 24px; letter-spacing: 0.3px; }
+  .topbar .brand { min-height: 40px; }
   .topbar-tabs { display: flex; gap: 6px; }
   .topbar-tabs button {
     position: relative; display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 12px; border-radius: 6px;
@@ -1288,6 +1290,7 @@ button.rs-row:active { background: var(--surface-2); }
   }
   .signin::before, .signin::after { display: none; }
   .signin-logo { text-align: center; font-size: 40px; letter-spacing: 0.3px; }
+  .signin > .logo { margin-left: auto; margin-right: auto; }
   .signin-lead { text-align: center; margin: 6px 0 28px; }
   .signin-banner { margin: 16px 0 0; background: rgba(255, 255, 255, 0.06); }
   .signin-banner + .signin-lead { margin-top: 12px; }

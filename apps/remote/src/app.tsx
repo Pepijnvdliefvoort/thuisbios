@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { Logo } from './components/Logo';
 import { MiniPlayer } from './components/MiniPlayer';
 import { TabBar } from './components/TabBar';
 import { Toast } from './components/Toast';
@@ -393,7 +394,7 @@ function Shell({
             {desktop ? null : (
               <header class="header">
                 <button type="button" class="brand" aria-label="Thuisbios, go to Home" onClick={goHome}>
-                  Thuisbios
+                  <Logo size={30} />
                 </button>
                 <HeaderActions onSignOut={signOut} />
               </header>
