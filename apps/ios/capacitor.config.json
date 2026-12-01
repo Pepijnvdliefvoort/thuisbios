@@ -1,0 +1,15 @@
+{
+  "appId": "nl.thuisbios.app",
+  "appName": "Thuisbios",
+  "webDir": "www",
+  "backgroundColor": "#07101a",
+  "server": {
+    "allowNavigation": ["*"]
+  },
+  "ios": {
+    "contentInset": "never",
+    "appendUserAgent": "ThuisbiosApp",
+    "allowsLinkPreview": false,
+    "scrollEnabled": true
+  }
+}

@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { getPlayerVideo, primePlayerVideo, releasePlayerVideo } from './playerVideo';
+
+afterEach(() => vi.restoreAllMocks());
 
 describe('playerVideo', () => {
   it('creates one configured element and re-uses it', () => {
@@ -12,6 +14,19 @@ describe('playerVideo', () => {
     expect(el.autoplay).toBe(true);
     expect(el.preload).toBe('auto');
     expect(el.hasAttribute('disablepictureinpicture')).toBe(true);
+  });
+
+  it('leaves picture-in-picture enabled only in the native app', async () => {
+    const withUa = async (ua: string) => {
+      vi.resetModules();
+      vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(ua);
+      return (await import('./playerVideo')).getPlayerVideo();
+    };
+    const native = await withUa('Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 Mobile/15E148 ThuisbiosApp/1.0');
+    expect(native.hasAttribute('disablepictureinpicture')).toBe(false);
+    expect(native.disablePictureInPicture).toBeFalsy();
+    const web = await withUa('Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 Version/17.0 Mobile/15E148 Safari/604.1');
+    expect(web.hasAttribute('disablepictureinpicture')).toBe(true);
   });
 
   it('release stops the stream and clears src and poster', () => {

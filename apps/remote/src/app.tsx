@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/ho
 import { Logo } from './components/Logo';
 import { MiniPlayer } from './components/MiniPlayer';
 import { TabBar } from './components/TabBar';
+import { focusSearchInput } from './searchFocus';
 import { Toast } from './components/Toast';
 import { TopBar } from './components/TopBar';
 import { HeaderActions } from './components/HeaderActions';
@@ -25,6 +26,8 @@ import { Requests } from './screens/Requests';
 import { Search } from './screens/Search';
 import { SignIn } from './screens/SignIn';
 import { enterLandscapeFullscreen } from './fullscreen';
+import { isInPip, onPipChange } from './pip';
+import { getPlayerVideo } from './playerVideo';
 import { parseConnectParam } from './jellyfin/quickConnect';
 import { clearSession, getDeviceId, loadAudioLang, loadPendingConnect, loadProgressQueue, loadSession, saveProgressQueue, saveSession, savePendingConnect } from './storage';
 import { openDetails } from './viewTransition';
@@ -73,6 +76,13 @@ const RETIRED_CACHE = 'thuisbios-offline-test';
 
 /** How long Downloads waits for the server's resume point before it plays from what this device knows. */
 const FRESH_ITEM_MS = 2000;
+
+/** The player variant of a screen. */
+type PlayerScreen = Extract<Screen, { kind: 'player' }>;
+/** Counts playbacks: the Player is keyed by it, so one playback keeps its instance while it moves to the background and back. */
+let playSessionCounter = 0;
+/** Look at the video this long after PiP closed: browsers pause it just after the event when the window is closed. */
+const PIP_LEAVE_CHECK_MS = 300;
 
 export function App() {
   const [session, setSession] = useState<Session | null>(() => loadSession());
@@ -232,6 +242,51 @@ function Shell({
     phone: nav.stack.length > 0 && nav.stack[nav.stack.length - 1].kind === 'player',
   };
   const top = visibleTop(offline, nav.stack);
+
+  // Picture-in-picture (native app): a player that leaves the top of the stack while its video floats stays mounted in
+  // the background (hidden, still playing) so browsing does not stop it. Derived while rendering, from refs, so there
+  // is no render in which the Player is gone (that would stop the stream and end PiP). Never set elsewhere, as the
+  // shared video only floats from the native app's button.
+  const [, setPipTick] = useState(0);
+  const lastPlayer = useRef<PlayerScreen | null>(null);
+  const background = useRef<PlayerScreen | null>(null);
+  if (top && top.kind === 'player') {
+    lastPlayer.current = top;
+    background.current = null;
+  } else if (lastPlayer.current) {
+    const last = lastPlayer.current;
+    lastPlayer.current = null;
+    const el = getPlayerVideo();
+    if (isInPip(el) && !el.ended) background.current = last;
+  }
+  const playerScreen: PlayerScreen | null = top && top.kind === 'player' ? top : background.current;
+  const inBackground = !!playerScreen && playerScreen !== top;
+  const dropBackground = () => {
+    background.current = null;
+    setPipTick((n) => n + 1);
+  };
+  const pipNav = useRef(nav);
+  pipNav.current = nav;
+  useEffect(() => {
+    const el = getPlayerVideo();
+    let timer: number | undefined;
+    const off = onPipChange(el, (inPip) => {
+      window.clearTimeout(timer);
+      if (inPip) return;
+      const screen = background.current;
+      if (!screen) return;
+      // Browsers may pause the video just after the leave event, so look a moment later.
+      timer = window.setTimeout(() => {
+        if (background.current !== screen || isInPip(el)) return;
+        if (!el.paused && !el.ended) pipNav.current.push(screen);
+        else dropBackground();
+      }, PIP_LEAVE_CHECK_MS);
+    });
+    return () => {
+      window.clearTimeout(timer);
+      off();
+    };
+  }, []);
   const onLiveChange = useLiveUpdates(socket, offline, playing.phone);
   const tab = effectiveTab(offline, nav.tab);
   const prevPlaying = useRef(playing);
@@ -362,8 +417,9 @@ function Shell({
 
   // A finished download plays from the device (it saves data); anything else asks Jellyfin. `startTicks` is final here.
   // `remote` (watch together) always asks Jellyfin: every member must play the same stream.
-  const playScreen = (item: BaseItem, startTicks: number, remote = false): Screen => ({
+  const playScreen = (item: BaseItem, startTicks: number, remote = false): PlayerScreen => ({
     kind: 'player',
+    sid: ++playSessionCounter,
     item,
     startTicks,
     ...(!remote && preferLocal(downloads.entries, item.Id) ? { local: true } : {}),
@@ -419,13 +475,14 @@ function Shell({
           {top && top.kind === 'connect' ? <ConnectTv key={`${nav.stack.length}:connect`} initialCode={top.code} onBack={nav.back} /> : null}
           {top && top.kind === 'requests' ? <Requests key={`${nav.stack.length}:requests`} onBack={nav.back} /> : null}
           {top && top.kind === 'nowPlaying' ? <NowPlaying onBack={nav.back} onClose={() => nav.setTab('home')} /> : null}
-          {top && top.kind === 'player' ? (
+          {playerScreen ? (
             <Player
-              key={`${nav.stack.length}:player:${top.item.Id}`}
-              item={top.item}
-              startTicks={top.startTicks}
-              local={top.local}
-              onBack={nav.back}
+              key={`player:${playerScreen.sid}`}
+              item={playerScreen.item}
+              startTicks={playerScreen.startTicks}
+              local={playerScreen.local}
+              background={inBackground}
+              onBack={inBackground ? dropBackground : nav.back}
               onPlayEpisode={(episode) => nav.replace(playScreen(episode, 0, syncplay.group !== null))}
             />
           ) : null}
@@ -441,7 +498,11 @@ function Shell({
             {offline || (top && (top.kind === 'nowPlaying' || top.kind === 'connect' || top.kind === 'player')) ? null : <MiniPlayer />}
             {top && (top.kind === 'connect' || top.kind === 'player') ? null : <TabBar
                 tab={tab}
-                onChange={nav.setTab}
+                onChange={(t) => {
+                  // Re-tap on Search: focus inside the tap so iOS opens the keyboard.
+                  if (t === 'search' && tab === 'search' && !top && focusSearchInput()) return;
+                  nav.setTab(t);
+                }}
                 downloads={downloads.supported ? { active: activeCount(downloads.entries) } : undefined}
                 offline={offline}
               />}

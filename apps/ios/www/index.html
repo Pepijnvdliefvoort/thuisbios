@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <title>Thuisbios</title>
+  <style>
+    :root { --bg: #07101a; --surface: #0f1b29; --surface-2: #18283a; --fg: #eef5fb; --muted: #8fa4b8; --accent: #2dd4bf; --on-accent: #032420; color-scheme: dark; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--fg); }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif; font-size: 16px; line-height: 1.4;
+      display: flex; align-items: center; justify-content: center; min-height: 100vh;
+      padding: max(24px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    }
+    main { width: 100%; max-width: 420px; text-align: center; }
+    [hidden] { display: none !important; }
+    h1 { margin: 0 0 8px; font-size: 32px; letter-spacing: 0.5px; }
+    p { margin: 0 0 16px; color: var(--muted); }
+    form { display: flex; flex-direction: column; gap: 12px; text-align: left; }
+    label { font-size: 13px; font-weight: 600; color: var(--muted); }
+    input { width: 100%; min-height: 48px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--surface-2); background: var(--surface); color: var(--fg); font: inherit; font-size: 16px; }
+    input:focus { outline: 2px solid var(--accent); outline-offset: 0; }
+    .help { font-size: 13px; margin: 0; word-break: break-all; }
+    .err { color: #ff6b6b; font-size: 14px; margin: 0; }
+    .btn { width: 100%; min-height: 48px; border: 0; border-radius: 10px; font: inherit; font-weight: 700; cursor: pointer; }
+    .primary { background: var(--accent); color: var(--on-accent); }
+    .secondary { background: var(--surface-2); color: var(--fg); }
+    .actions { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+    .spinner { width: 32px; height: 32px; margin: 0 auto 16px; border: 3px solid var(--surface-2); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.9s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <main>
+    <section id="connecting">
+      <div class="spinner"></div>
+      <p>Connecting&hellip;</p>
+      <p class="help" id="saved-address"></p>
+      <div class="actions">
+        <button class="btn secondary" id="change-now" type="button">Change address</button>
+      </div>
+    </section>
+
+    <section id="form" hidden>
+      <h1>Thuisbios</h1>
+      <form id="form-el" novalidate>
+        <label for="address">Your Thuisbios address</label>
+        <input id="address" type="url" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="url" placeholder="https://server.tailnet.ts.net">
+        <p class="help">The address you open Thuisbios on in Safari, for example https://server.tailnet.ts.net</p>
+        <p class="err" id="form-error" hidden>That does not look like an address.</p>
+        <p class="err" id="form-hint" hidden>This looks like the Jellyfin address. Use the Thuisbios address, usually without :8920.</p>
+        <button class="btn primary" type="submit">Connect</button>
+      </form>
+    </section>
+
+    <section id="error" hidden>
+      <h1>Can't reach Thuisbios</h1>
+      <p>Check that you are on your home Wi-Fi or that Tailscale is on.</p>
+      <div class="actions">
+        <button class="btn primary" id="retry" type="button">Try again</button>
+        <button class="btn secondary" id="change" type="button">Change address</button>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="start.js"></script>
+</body>
+</html>

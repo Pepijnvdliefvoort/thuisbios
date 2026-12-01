@@ -24,6 +24,8 @@ describe('playerKeyAction', () => {
     expect(playerKeyAction({ key: 'm' })).toEqual({ type: 'mute' });
     expect(playerKeyAction({ key: 'f' })).toEqual({ type: 'fullscreen' });
     expect(playerKeyAction({ key: 'c' })).toEqual({ type: 'subtitles' });
+    expect(playerKeyAction({ key: 'p' })).toEqual({ type: 'pip' });
+    expect(playerKeyAction({ key: 'P' })).toEqual({ type: 'pip' });
     expect(playerKeyAction({ key: 'Escape' })).toEqual({ type: 'exit' });
   });
 

@@ -107,3 +107,13 @@ jobs:
             org.opencontainers.image.version=${{ needs.release-please.outputs.tag_name }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+  # Builds the iOS app and attaches Thuisbios.ipa to the release (docs/ios/install.md).
+  ios:
+    needs: release-please
+    if: ${{ needs.release-please.outputs.release_created }}
+    permissions:
+      contents: write
+    uses: ./.github/workflows/ios.yml
+    with:
+      tag: ${{ needs.release-please.outputs.tag_name }}
