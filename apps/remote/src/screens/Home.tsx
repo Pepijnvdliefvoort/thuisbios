@@ -36,19 +36,19 @@ export function Home({ active = true }: { active?: boolean }) {
   const { client, session, playbackEnded, libraryChanged, onLiveChange, offline, syncplay, toast, playHere } = useApp();
   const desktop = useDesktop();
   const u = session.userId;
-  const resume = useAsync(() => client.resume(u, 40).then((items) => recentResumes(items, Date.now())), [client, u]);
-  const nextUp = useAsync(() => client.nextUp(u, 12), [client, u]);
-  const myList = useAsync(() => client.myList(u, 30), [client, u]);
-  const movies = useAsync(() => client.latest(u, 'Movie', 16), [client, u]);
-  const shows = useAsync(() => client.latest(u, 'Series', 16), [client, u]);
-  const library = useAsync(() => client.library(u, 'Movie', 30), [client, u]);
+  const resume = useAsync(() => client.resume(u, 40).then((items) => recentResumes(items, Date.now())), [client, u], `home-resume:${u}`);
+  const nextUp = useAsync(() => client.nextUp(u, 12), [client, u], `home-next-up:${u}`);
+  const myList = useAsync(() => client.myList(u, 30), [client, u], `home-my-list:${u}`);
+  const movies = useAsync(() => client.latest(u, 'Movie', 16), [client, u], `home-latest-movies:${u}`);
+  const shows = useAsync(() => client.latest(u, 'Series', 16), [client, u], `home-latest-shows:${u}`);
+  const library = useAsync(() => client.library(u, 'Movie', 30), [client, u], `home-library-movies:${u}`);
   const genreRows = useAsync(async () => {
     const [movieGenres, seriesGenres] = await Promise.all([client.genres(u, 'Movie'), client.genres(u, 'Series')]);
     // Twice as many candidates as rows: niche genres with too few titles are skipped.
     const picked = pickGenres([...new Set([...movieGenres, ...seriesGenres])], GENRE_ROWS * 2, daySeed(new Date()));
     const rows = shown(await Promise.all(picked.map((g) => rowOrNull(async () => ({ key: `genre-${g}`, title: g, items: await client.genreTitles(u, g, ROW_LIMIT) })))));
     return rows.slice(0, GENRE_ROWS);
-  }, [client, u]);
+  }, [client, u], `home-genres:${u}:${new Date().toDateString()}`);
   const becauseRows = useAsync(async () => {
     const sources = watchedSources(await client.recentlyWatched(u, 20), BECAUSE_ROWS);
     return shown(
@@ -62,7 +62,7 @@ export function Home({ active = true }: { active?: boolean }) {
         ),
       ),
     );
-  }, [client, u]);
+  }, [client, u], `home-because:${u}`);
   const firstRun = useRef(true);
   useEffect(() => {
     if (firstRun.current) {

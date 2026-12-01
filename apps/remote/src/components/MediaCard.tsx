@@ -1,6 +1,6 @@
 import { useRef } from 'preact/hooks';
 import { useApp } from '../context';
-import { artUrl } from '../jellyfin/art';
+import { artHash, artUrl } from '../jellyfin/art';
 import { episodeLabel, progressFraction, timeLeftLabel } from '../jellyfin/format';
 import { findPlayTarget, isPlayable, resumeTicks } from '../jellyfin/playTarget';
 import type { BaseItem } from '../jellyfin/types';
@@ -66,7 +66,7 @@ export function MediaCard({
   const card = (
     <button type="button" class={`card card-${shape}${current ? ' is-current' : ''}`} aria-current={current ? 'true' : undefined} onClick={() => openItem(item.Id)}>
       <span class="card-art">
-        <Img src={artUrl(client.serverUrl, item, shape === 'poster' ? 'poster' : 'thumb', w, h)} />
+        <Img src={artUrl(client.serverUrl, item, shape === 'poster' ? 'poster' : 'thumb', w, h)} hash={artHash(item, shape === 'poster' ? 'poster' : 'thumb')} />
         {desktop ? <span class="card-shade" /> : null}
         {saved ? (
           <span class="dl-mark" role="img" aria-label="Downloaded">

@@ -35,6 +35,9 @@ export interface ImageTags {
   Logo?: string;
 }
 
+/** Blurhash strings per image type and image tag, as Jellyfin returns them next to `ImageTags`. */
+export type ImageBlurHashes = Partial<Record<'Primary' | 'Backdrop' | 'Thumb', Record<string, string>>>;
+
 /** One entry of an item's `People` (only present when requested with Fields=People). */
 export interface Person {
   /** Id of the person item, which has its own image and filmography. */
@@ -45,6 +48,8 @@ export interface Person {
   /** Actor, Director, Writer, Producer, ... */
   Type?: string;
   PrimaryImageTag?: string;
+  /** Blurhash of the person's photo, when the server has one. */
+  PrimaryImageBlurHash?: string;
 }
 
 /** A movie, series, season or episode. */
@@ -70,6 +75,7 @@ export interface BaseItem {
   RunTimeTicks?: number;
   ChildCount?: number;
   ImageTags?: ImageTags;
+  ImageBlurHashes?: ImageBlurHashes;
   BackdropImageTags?: string[];
   ParentBackdropItemId?: string;
   ParentBackdropImageTags?: string[];

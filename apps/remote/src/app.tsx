@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { MiniPlayer } from './components/MiniPlayer';
 import { TabBar } from './components/TabBar';
 import { Toast } from './components/Toast';
@@ -26,6 +26,7 @@ import { SignIn } from './screens/SignIn';
 import { enterLandscapeFullscreen } from './fullscreen';
 import { parseConnectParam } from './jellyfin/quickConnect';
 import { clearSession, getDeviceId, loadAudioLang, loadPendingConnect, loadProgressQueue, loadSession, saveProgressQueue, saveSession, savePendingConnect } from './storage';
+import { cacheClear } from './queryCache';
 import { SCROLLER_ID, getScroller, scrollOffset, scrollToOffset } from './scroller';
 import { DownloadEngine } from './offline/downloadEngine';
 import { itemJsonKey } from './offline/downloadKeys';
@@ -100,6 +101,7 @@ export function App() {
         pending.current = null;
       }}
       onSignOut={(wasExpired) => {
+        cacheClear();
         clearSession();
         setExpired(!!wasExpired);
         setSession(null);
@@ -242,6 +244,32 @@ function Shell({
   useEffect(() => {
     scrollToOffset(open ? 0 : savedScroll.current);
   }, [open]);
+  // Screens stacked on top of each other are remounted when one is popped: put the page back where it was.
+  // Cached data renders on the first pass, so the page is tall enough again at once.
+  const stackScroll = useRef<number[]>([]);
+  const lastScroll = useRef(0);
+  const prevDepth = useRef(0);
+  useEffect(() => {
+    const el = getScroller();
+    if (!el) return;
+    const onScroll = () => {
+      lastScroll.current = el.scrollTop;
+    };
+    el.addEventListener('scroll', onScroll, { passive: true });
+    return () => el.removeEventListener('scroll', onScroll);
+  }, []);
+  useLayoutEffect(() => {
+    const depth = nav.stack.length;
+    const before = prevDepth.current;
+    prevDepth.current = depth;
+    if (depth > before && before > 0) {
+      stackScroll.current[before] = lastScroll.current;
+      scrollToOffset(0);
+    } else if (depth < before && depth > 0) {
+      scrollToOffset(stackScroll.current[depth] || 0);
+    }
+    stackScroll.current.length = Math.min(stackScroll.current.length, depth + 1);
+  }, [nav.stack.length]);
   const remember = () => {
     if (nav.stack.length === 0) savedScroll.current = scrollOffset();
   };

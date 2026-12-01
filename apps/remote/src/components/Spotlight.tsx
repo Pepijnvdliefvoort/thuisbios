@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { useApp } from '../context';
-import { artUrl, artUrls, logoUrl } from '../jellyfin/art';
+import { artHash, artHashes, artUrl, artUrls, logoUrl } from '../jellyfin/art';
 import { formatRuntime } from '../jellyfin/format';
 import { findPlayTarget, resumeTicks } from '../jellyfin/playTarget';
 import type { BaseItem } from '../jellyfin/types';
@@ -112,6 +112,8 @@ export function Spotlight({ items, pending }: { items: BaseItem[]; pending: bool
             blurClass="sp-blur"
             backdrops={artUrls(client.serverUrl, item, 'backdrop', 1920, 1080)}
             poster={artUrl(client.serverUrl, item, 'poster', 480, 720)}
+            backdropHashes={artHashes(item, 'backdrop')}
+            posterHash={artHash(item, 'poster')}
           />
         </div>
       ))}
@@ -161,7 +163,7 @@ export function Spotlight({ items, pending }: { items: BaseItem[]; pending: bool
               aria-current={i === index ? 'true' : undefined}
               onClick={() => setIndex(i)}
             >
-              <Img src={artUrls(client.serverUrl, item, 'backdrop', 300, 169)} />
+              <Img src={artUrls(client.serverUrl, item, 'backdrop', 300, 169)} hash={artHashes(item, 'backdrop')} />
               {i === index ? <span class="sp-prog" key={`${index}-${epoch}`} /> : null}
             </button>
           ))}

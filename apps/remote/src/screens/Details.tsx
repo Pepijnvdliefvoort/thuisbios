@@ -18,7 +18,7 @@ import { CollectionDetails } from './CollectionDetails';
 import { DetailsExtras } from '../components/DetailsExtras';
 import { Skeleton } from '../components/Skeleton';
 import { useApp } from '../context';
-import { artUrl, artUrls } from '../jellyfin/art';
+import { artHash, artHashes, artUrl, artUrls } from '../jellyfin/art';
 import { warmBitrate } from '../jellyfin/bitrate';
 import { findPlayTarget, resumeTicks } from '../jellyfin/playTarget';
 import { chooseSeasonId } from '../jellyfin/seasons';
@@ -60,7 +60,7 @@ export function Details({ id, onBack }: { id: string; onBack: () => void }) {
   useEffect(() => {
     if (!offline) warmBitrate(client);
   }, [client, offline]);
-  const item = useAsync(() => client.item(session.userId, id), [client, session.userId, id]);
+  const item = useAsync(() => client.item(session.userId, id), [client, session.userId, id], `item:${session.userId}:${id}`);
   // Children (next episode, seasons, episodes) register their reloads here so a pull refreshes them too.
   const reloaders = useRef(new Set<() => Promise<void>>());
   const pageRef = useRef<HTMLDivElement>(null);
@@ -155,6 +155,7 @@ function DetailsBody({ item, reloaders, refresh }: { item: BaseItem; reloaders: 
   const target = useAsync<BaseItem | null>(
     () => findPlayTarget(client, session.userId, item),
     [client, session.userId, item.Id],
+    `target:${session.userId}:${item.Id}`,
   );
 
   useRegisterReload(reloaders, target.reload);
@@ -436,6 +437,8 @@ function DetailsBody({ item, reloaders, refresh }: { item: BaseItem; reloaders: 
             blurClass="hero-blur"
             backdrops={artUrls(client.serverUrl, item, 'backdrop', backdropW, backdropH)}
             poster={artUrl(client.serverUrl, item, 'poster', 480, 720)}
+            backdropHashes={artHashes(item, 'backdrop')}
+            posterHash={artHash(item, 'poster')}
           />
           <div class="hero-fade" />
           <div class="details-hero-body">
@@ -469,13 +472,13 @@ function DetailsBody({ item, reloaders, refresh }: { item: BaseItem; reloaders: 
   return (
     <>
       <div class="hero">
-        <Img class="hero-img" src={artUrls(client.serverUrl, item, 'backdrop', backdropW, backdropH)} />
+        <Img class="hero-img" src={artUrls(client.serverUrl, item, 'backdrop', backdropW, backdropH)} hash={artHashes(item, 'backdrop')} />
         <div class="hero-fade" />
       </div>
       <div class="details-content">
         <div class="details-head">
           <div class="details-main">
-            <Img class="poster" src={artUrl(client.serverUrl, item, 'poster', 240, 360)} />
+            <Img class="poster" src={artUrl(client.serverUrl, item, 'poster', 240, 360)} hash={artHash(item, 'poster')} />
             <div class="details-text">
               {eyebrow}
               <h1>{item.Name}</h1>
@@ -568,13 +571,14 @@ function Episodes({
 }) {
   const { client, session, tv, toast, playHere, downloads } = useApp();
   const desktop = useDesktop();
-  const seasons = useAsync(() => client.seasons(session.userId, seriesId), [client, session.userId, seriesId]);
+  const seasons = useAsync(() => client.seasons(session.userId, seriesId), [client, session.userId, seriesId], `seasons:${session.userId}:${seriesId}`);
   const [picked, setPicked] = useState<string | null>(null);
   // Follows initialSeasonId (it may load late) until the user taps a pill.
   const seasonId = chooseSeasonId(picked, initialSeasonId, seasons.data);
   const episodes = useAsync<BaseItem[]>(
     () => (seasonId ? client.episodes(session.userId, seriesId, seasonId) : Promise.resolve([])),
     [client, session.userId, seriesId, seasonId],
+    `episodes:${session.userId}:${seriesId}:${seasonId}`,
   );
   // Taps that are not confirmed by a refresh yet, by episode id.
   const [pending, setPending] = useState<Record<string, boolean>>({});
@@ -682,7 +686,7 @@ function Episodes({
             <li key={ep.Id} class={current ? 'ep current' : 'ep'}>
               <button type="button" class="ep-open" onClick={() => onOpen(ep.Id)}>
                 <span class="ep-art">
-                  <Img src={artUrl(client.serverUrl, ep, 'thumb', desktop ? 480 : 320, desktop ? 270 : 180)} />
+                  <Img src={artUrl(client.serverUrl, ep, 'thumb', desktop ? 480 : 320, desktop ? 270 : 180)} hash={artHash(ep, 'thumb')} />
                   {saved ? (
                     <span class="dl-mark" role="img" aria-label="Downloaded">
                       <Icon name="downloadDone" size={14} />
