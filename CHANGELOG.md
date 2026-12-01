@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.7.0](https://github.com/Pepijnvdliefvoort/thuisbios/compare/v1.6.0...v1.7.0) (2026-12-01)
+
+
+### Features
+
+* **remote:** portrait playback option in the phone player ([#289](https://github.com/Pepijnvdliefvoort/thuisbios/issues/289)) ([ea41dda](https://github.com/Pepijnvdliefvoort/thuisbios/commit/ea41dda6aa7eb6616e98938c708bdd063c4c4909))
+
 ## [1.6.0](https://github.com/Pepijnvdliefvoort/thuisbios/compare/v1.5.0...v1.6.0) (2026-11-27)
 
 
