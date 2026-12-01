@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <title>Thuisbios banner</title>
 <style>
-  :root { --bg: #0b0b10; --surface: #17171f; --fg: #f2f2f5; --muted: #9a9aa8; --accent: #e50914; }
+  :root { --bg: #07101a; --surface: #0f1b29; --fg: #eef5fb; --muted: #8fa4b8; --accent: #2dd4bf; }
   * { box-sizing: border-box; }
   html, body { margin: 0; background: var(--bg); }
   .banner {
     position: relative; width: 1280px; height: 400px; overflow: hidden; color: var(--fg);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     background:
-      radial-gradient(ellipse 60% 120% at 88% 40%, rgba(229, 9, 20, 0.22) 0%, rgba(229, 9, 20, 0) 60%),
+      radial-gradient(ellipse 60% 120% at 88% 40%, rgba(45, 212, 191, 0.22) 0%, rgba(45, 212, 191, 0) 60%),
       radial-gradient(ellipse 50% 90% at 5% 110%, rgba(60, 70, 160, 0.20) 0%, rgba(60, 70, 160, 0) 60%),
-      linear-gradient(135deg, #12121a 0%, #0b0b10 100%);
+      linear-gradient(135deg, #0f1d2d 0%, #07101a 100%);
   }
   /* Tilted poster collage on the right; every column is a strip of generated placeholder posters. */
   .collage { position: absolute; top: -160px; right: -150px; width: 720px; height: 760px; transform: rotate(-14deg); display: flex; gap: 18px; }
@@ -23,7 +23,7 @@
   .col:nth-child(3) { margin-top: 90px; }
   .col:nth-child(4) { margin-top: -10px; }
   .col img { width: 150px; height: 225px; border-radius: 10px; display: block; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55); }
-  .fade { position: absolute; inset: 0; background: linear-gradient(90deg, var(--bg) 0%, var(--bg) 28%, rgba(11, 11, 16, 0.7) 46%, rgba(11, 11, 16, 0) 68%); }
+  .fade { position: absolute; inset: 0; background: linear-gradient(90deg, var(--bg) 0%, var(--bg) 28%, rgba(7, 16, 26, 0.7) 46%, rgba(7, 16, 26, 0) 68%); }
   .vignette { position: absolute; inset: 0; box-shadow: inset 0 0 120px rgba(0, 0, 0, 0.55); }
   .text { position: absolute; left: 72px; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; max-width: 640px; }
   .mark { display: flex; align-items: center; gap: 22px; }
