@@ -43,7 +43,7 @@ describe('createLiveUpdates', () => {
   afterEach(() => vi.useRealTimers());
 
   it('debounces and merges a burst into one call', () => {
-    const live = createLiveUpdates(() => false, 1000);
+    const live = createLiveUpdates(() => false, 1000, 0);
     const seen: unknown[] = [];
     live.subscribe((c) => seen.push(c));
     live.push({ ids: ['a'], all: false });
@@ -57,7 +57,7 @@ describe('createLiveUpdates', () => {
 
   it('drops changes while offline', () => {
     let offline = true;
-    const live = createLiveUpdates(() => offline, 1000);
+    const live = createLiveUpdates(() => offline, 1000, 0);
     const fn = vi.fn();
     live.subscribe(fn);
     live.push({ ids: ['a'], all: false });
@@ -71,13 +71,41 @@ describe('createLiveUpdates', () => {
   });
 
   it('unsubscribe and dispose stop delivery', () => {
-    const live = createLiveUpdates(() => false, 10);
+    const live = createLiveUpdates(() => false, 10, 0);
     const fn = vi.fn();
     const off = live.subscribe(fn);
     off();
     live.push({ ids: [], all: true });
     vi.advanceTimersByTime(20);
     expect(fn).not.toHaveBeenCalled();
+  });
+
+  it('holds changes while paused and delivers them on resume', () => {
+    const live = createLiveUpdates(() => false, 1000, 0);
+    const fn = vi.fn();
+    live.subscribe(fn);
+    live.setPaused(true);
+    live.push({ ids: ['a'], all: false });
+    vi.advanceTimersByTime(60_000);
+    expect(fn).not.toHaveBeenCalled();
+    live.setPaused(false);
+    vi.advanceTimersByTime(1000);
+    expect(fn).toHaveBeenCalledWith({ ids: ['a'], all: false });
+  });
+
+  it('spaces rounds minGapMs apart', () => {
+    vi.setSystemTime(0);
+    const live = createLiveUpdates(() => false, 1000, 5000);
+    const fn = vi.fn();
+    live.subscribe(fn);
+    live.push({ ids: ['a'], all: false });
+    vi.advanceTimersByTime(1000);
+    expect(fn).toHaveBeenCalledTimes(1);
+    live.push({ ids: ['b'], all: false });
+    vi.advanceTimersByTime(2000);
+    expect(fn).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(4000);
+    expect(fn).toHaveBeenCalledTimes(2);
   });
 
   it('mergeChanges ors all', () => {

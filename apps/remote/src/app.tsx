@@ -219,7 +219,6 @@ function Shell({
   }, []);
 
   // Server pushes (watched state, library changes) reload the visible data; never while offline.
-  const onLiveChange = useLiveUpdates(socket, offline);
 
   // Counts playback endings so Home can refresh its Resume watching row.
   const [playbackEnded, setPlaybackEnded] = useState(0);
@@ -229,6 +228,7 @@ function Shell({
     phone: nav.stack.length > 0 && nav.stack[nav.stack.length - 1].kind === 'player',
   };
   const top = visibleTop(offline, nav.stack);
+  const onLiveChange = useLiveUpdates(socket, offline, playing.phone);
   const tab = effectiveTab(offline, nav.tab);
   const prevPlaying = useRef(playing);
   useEffect(() => {

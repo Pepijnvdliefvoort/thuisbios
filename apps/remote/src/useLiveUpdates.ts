@@ -39,10 +39,12 @@ export function useServerSocket(session: Session): ServerSocket {
  * Turns server messages into debounced `LiveChange`s for the screens (see `liveUpdates.ts`). A reconnect and a
  * return to the app after a while count as "something may have changed", to catch up on missed messages.
  */
-export function useLiveUpdates(socket: ServerSocket, offline: boolean): (listener: (change: LiveChange) => void) => () => void {
+export function useLiveUpdates(socket: ServerSocket, offline: boolean, playingHere: boolean): (listener: (change: LiveChange) => void) => () => void {
   const offlineRef = useRef(offline);
   offlineRef.current = offline;
   const live: LiveUpdates = useMemo(() => createLiveUpdates(() => offlineRef.current), [socket]);
+  // While this app's own player runs, the server echoes our progress reports: hold the changes until it closes.
+  useEffect(() => live.setPaused(playingHere), [live, playingHere]);
   useEffect(() => {
     let wasOpen = false;
     let hiddenAt = 0;

@@ -10,6 +10,8 @@ export interface LiveChange {
 /** Wait this long after the last message, so a burst (a whole season marked watched) causes one reload. */
 export const LIVE_DEBOUNCE_MS = 1500;
 /** Coming back to the app after this long in the background reloads Home once, in case messages were missed. */
+/** At most one reload round per this long, so a server that reports progress every few seconds (watching on the TV) does not reload Home constantly. */
+export const LIVE_MIN_GAP_MS = 5000;
 export const CATCH_UP_AFTER_MS = 30_000;
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -49,31 +51,45 @@ export interface LiveUpdates {
   push(change: LiveChange): void;
   /** Listens to debounced changes; returns the unsubscribe function. */
   subscribe(listener: (change: LiveChange) => void): () => void;
+  /** While paused (this app's own player is open) changes are kept, not delivered; unpausing delivers them. */
+  setPaused(paused: boolean): void;
   dispose(): void;
 }
 
-/** Debounces and merges changes; drops them while `isOffline()` is true. */
-export function createLiveUpdates(isOffline: () => boolean, debounceMs = LIVE_DEBOUNCE_MS): LiveUpdates {
+/** Debounces and merges changes; drops them while `isOffline()` is true, holds them while paused and spaces rounds `minGapMs` apart. */
+export function createLiveUpdates(isOffline: () => boolean, debounceMs = LIVE_DEBOUNCE_MS, minGapMs = LIVE_MIN_GAP_MS): LiveUpdates {
   const listeners = new Set<(change: LiveChange) => void>();
   let pending: LiveChange | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let paused = false;
+  let lastFlush = -Infinity;
   const flush = () => {
     timer = undefined;
     const change = pending;
     pending = null;
     if (!change || isOffline()) return;
+    lastFlush = Date.now();
     listeners.forEach((fn) => fn(change));
+  };
+  const arm = () => {
+    if (timer !== undefined) clearTimeout(timer);
+    timer = undefined;
+    if (paused || !pending) return;
+    timer = setTimeout(flush, Math.max(debounceMs, lastFlush + minGapMs - Date.now()));
   };
   return {
     push(change) {
       if (isOffline()) return;
       pending = pending ? mergeChanges(pending, change) : change;
-      if (timer !== undefined) clearTimeout(timer);
-      timer = setTimeout(flush, debounceMs);
+      arm();
     },
     subscribe(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);
+    },
+    setPaused(next) {
+      paused = next;
+      arm();
     },
     dispose() {
       if (timer !== undefined) clearTimeout(timer);
