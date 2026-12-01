@@ -1,3 +1,5 @@
+import { isNativeApp } from './nativeApp';
+
 /**
  * The one `<video>` element of the whole app, shared by every Player mount.
  *
@@ -16,9 +18,11 @@ export function getPlayerVideo(): HTMLVideoElement {
     el.setAttribute('webkit-playsinline', '');
     el.autoplay = true;
     el.preload = 'auto';
-    // The browser must not offer its own floating video.
-    el.disablePictureInPicture = true;
-    el.setAttribute('disablepictureinpicture', '');
+    // Only the native app floats the video (from its own button); everywhere else the browser must not offer it.
+    if (!isNativeApp()) {
+      el.disablePictureInPicture = true;
+      el.setAttribute('disablepictureinpicture', '');
+    }
     shared = el;
   }
   return shared;
