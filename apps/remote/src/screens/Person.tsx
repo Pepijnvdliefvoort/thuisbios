@@ -15,8 +15,8 @@ import { usePullToRefresh } from '../usePullToRefresh';
 export function PersonScreen({ id, name, onBack }: { id: string; name: string; onBack: () => void }) {
   const { client, session } = useApp();
   const desktop = useDesktop();
-  const person = useAsync(() => client.item(session.userId, id), [client, session.userId, id]);
-  const titles = useAsync(() => client.personTitles(session.userId, id), [client, session.userId, id]);
+  const person = useAsync(() => client.item(session.userId, id), [client, session.userId, id], `item:${session.userId}:${id}`);
+  const titles = useAsync(() => client.personTitles(session.userId, id), [client, session.userId, id], `person-titles:${session.userId}:${id}`);
   const pageRef = useRef<HTMLDivElement>(null);
   const pull = usePullToRefresh(pageRef, () => Promise.all([person.reload(), titles.reload()]));
   const info = person.data;
