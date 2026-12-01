@@ -1,4 +1,4 @@
-import { normalizeAddress } from './address.js';
+import { looksLikeJellyfin, normalizeAddress } from './address.js';
 
 const KEY = 'thuisbios.appUrl';
 const $ = (id) => document.getElementById(id);
@@ -27,23 +27,36 @@ async function reachable(url) {
   }
 }
 
+const MIN_SHOW_MS = 1500;
+let cancelled = false;
+
 async function connect(url) {
+  cancelled = false;
+  $('saved-address').textContent = url;
   show('connecting');
-  if (await reachable(url)) location.replace(url);
+  // Keep the screen up long enough to tap "Change address".
+  const [ok] = await Promise.all([reachable(url), new Promise((r) => setTimeout(r, MIN_SHOW_MS))]);
+  if (cancelled) return;
+  if (ok) location.replace(url);
   else show('error');
 }
 
 function showForm(prefill) {
+  cancelled = true;
   $('address').value = prefill;
   $('form-error').hidden = true;
+  $('form-hint').hidden = true;
   show('form');
 }
 
 $('form-el').addEventListener('submit', (e) => {
   e.preventDefault();
   const url = normalizeAddress($('address').value);
-  if (!url) {
-    $('form-error').hidden = false;
+  $('form-error').hidden = !!url;
+  $('form-hint').hidden = true;
+  if (!url) return;
+  if (looksLikeJellyfin(url)) {
+    $('form-hint').hidden = false;
     return;
   }
   save(url);
@@ -51,6 +64,7 @@ $('form-el').addEventListener('submit', (e) => {
 });
 $('retry').addEventListener('click', () => connect(load()));
 $('change').addEventListener('click', () => showForm(load()));
+$('change-now').addEventListener('click', () => showForm(load()));
 
 const saved = load();
 const wantsChange = location.search.includes('change') || location.hash.includes('change');

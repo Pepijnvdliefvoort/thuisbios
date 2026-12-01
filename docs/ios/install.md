@@ -69,7 +69,9 @@ The PC is no longer needed after this.
 - **New version of Thuisbios:** most updates need nothing, because the app shows what your server
   runs. Only when the app itself changes, download the new `Thuisbios.ipa` from the latest release
   and install it again with **+** in SideStore. Your address and sign-in are kept.
-- **Change the server address:** when the app can't reach the server it shows **Change address**.
+- **Change the server address:** the start screen shows **Change address** briefly on each launch
+  while it connects, and also when the server can't be reached. Tap it, enter the new address and
+  tap **Connect**. Use the Thuisbios address, not the Jellyfin one (usually the one with `:8920`).
 
 ## Picture-in-picture
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeAddress } from '../www/address.js';
+import { looksLikeJellyfin, normalizeAddress } from '../www/address.js';
 
 describe('normalizeAddress', () => {
   it('adds https and strips the trailing slash', () => {
@@ -16,5 +16,17 @@ describe('normalizeAddress', () => {
     expect(normalizeAddress('   ')).toBeNull();
     expect(normalizeAddress('ftp://host')).toBeNull();
     expect(normalizeAddress('https://')).toBeNull();
+  });
+});
+
+describe('looksLikeJellyfin', () => {
+  it('flags Jellyfin ports', () => {
+    expect(looksLikeJellyfin('https://host:8920')).toBe(true);
+    expect(looksLikeJellyfin('http://192.168.1.20:8096')).toBe(true);
+  });
+  it('accepts other addresses', () => {
+    expect(looksLikeJellyfin('https://host')).toBe(false);
+    expect(looksLikeJellyfin('http://192.168.1.20:4174')).toBe(false);
+    expect(looksLikeJellyfin('not a url')).toBe(false);
   });
 });

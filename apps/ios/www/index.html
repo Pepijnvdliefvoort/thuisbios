@@ -22,7 +22,7 @@
     label { font-size: 13px; font-weight: 600; color: var(--muted); }
     input { width: 100%; min-height: 48px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--surface-2); background: var(--surface); color: var(--fg); font: inherit; font-size: 16px; }
     input:focus { outline: 2px solid var(--accent); outline-offset: 0; }
-    .help { font-size: 13px; margin: 0; }
+    .help { font-size: 13px; margin: 0; word-break: break-all; }
     .err { color: #ff6b6b; font-size: 14px; margin: 0; }
     .btn { width: 100%; min-height: 48px; border: 0; border-radius: 10px; font: inherit; font-weight: 700; cursor: pointer; }
     .primary { background: var(--accent); color: var(--on-accent); }
@@ -37,6 +37,10 @@
     <section id="connecting">
       <div class="spinner"></div>
       <p>Connecting&hellip;</p>
+      <p class="help" id="saved-address"></p>
+      <div class="actions">
+        <button class="btn secondary" id="change-now" type="button">Change address</button>
+      </div>
     </section>
 
     <section id="form" hidden>
@@ -46,6 +50,7 @@
         <input id="address" type="url" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="url" placeholder="https://server.tailnet.ts.net">
         <p class="help">The address you open Thuisbios on in Safari, for example https://server.tailnet.ts.net</p>
         <p class="err" id="form-error" hidden>That does not look like an address.</p>
+        <p class="err" id="form-hint" hidden>This looks like the Jellyfin address. Use the Thuisbios address, usually without :8920.</p>
         <button class="btn primary" type="submit">Connect</button>
       </form>
     </section>

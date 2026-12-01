@@ -15,3 +15,13 @@ export function normalizeAddress(input) {
   if (!url.hostname) return null;
   return url.href.replace(/\/+$/, '');
 }
+
+/** True when the address points at Jellyfin's own ports (8920 https, 8096 http) instead of the Thuisbios app. */
+export function looksLikeJellyfin(url) {
+  try {
+    const port = new URL(url).port;
+    return port === '8920' || port === '8096';
+  } catch {
+    return false;
+  }
+}
