@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { artCandidates, artFor, artUrls, imageUrl } from './art';
+import { artCandidates, artFor, artHash, artHashes, artUrls, imageUrl } from './art';
 
 describe('artFor', () => {
   it('uses the series poster for episodes and the item poster otherwise', () => {
@@ -45,5 +45,23 @@ describe('artCandidates', () => {
     expect(artCandidates(item, 'backdrop')).toHaveLength(1);
     expect(artCandidates({ Id: 'x', Name: 'X' }, 'poster')).toEqual([]);
     expect(artUrls('http://pc', { Id: 'x', Name: 'X' }, 'poster', 1, 1)).toEqual([]);
+  });
+});
+
+describe('blurhashes', () => {
+  it('finds the hash of the chosen image by type and tag', () => {
+    const item = {
+      Id: 'm',
+      Name: 'M',
+      Type: 'Movie',
+      ImageTags: { Primary: 'pt', Thumb: 'tt' },
+      BackdropImageTags: ['bt'],
+      ImageBlurHashes: { Primary: { pt: 'HASHP' }, Backdrop: { bt: 'HASHB' } },
+    };
+    expect(artHash(item, 'poster')).toBe('HASHP');
+    expect(artHashes(item, 'backdrop')).toEqual(['HASHB', '']);
+  });
+  it('is empty without hashes', () => {
+    expect(artHash({ Id: 'm', Name: 'M', Type: 'Movie', ImageTags: { Primary: 'pt' } }, 'poster')).toBe('');
   });
 });

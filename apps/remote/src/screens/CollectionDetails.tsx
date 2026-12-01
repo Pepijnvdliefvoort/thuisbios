@@ -3,7 +3,7 @@ import { BackdropImg, Img } from '../components/Img';
 import { Grid } from '../components/Row';
 import { MediaCard } from '../components/MediaCard';
 import { useApp } from '../context';
-import { artUrl, artUrls } from '../jellyfin/art';
+import { artHash, artHashes, artUrl, artUrls } from '../jellyfin/art';
 import { releaseOrder } from '../jellyfin/collections';
 import type { BaseItem } from '../jellyfin/types';
 import { useDesktop } from '../useDesktop';
@@ -45,6 +45,8 @@ export function CollectionDetails({ item, reloaders }: { item: BaseItem; reloade
             blurClass="hero-blur"
             backdrops={artUrls(client.serverUrl, item, 'backdrop', backdropW, backdropH)}
             poster={artUrl(client.serverUrl, item, 'poster', 480, 720)}
+            backdropHashes={artHashes(item, 'backdrop')}
+            posterHash={artHash(item, 'poster')}
           />
           <div class="hero-fade" />
           <div class="details-hero-body">
@@ -65,13 +67,13 @@ export function CollectionDetails({ item, reloaders }: { item: BaseItem; reloade
   return (
     <>
       <div class="hero">
-        <Img class="hero-img" src={artUrls(client.serverUrl, item, 'backdrop', backdropW, backdropH)} />
+        <Img class="hero-img" src={artUrls(client.serverUrl, item, 'backdrop', backdropW, backdropH)} hash={artHashes(item, 'backdrop')} />
         <div class="hero-fade" />
       </div>
       <div class="details-content">
         <div class="details-head">
           <div class="details-main">
-            <Img class="poster" src={artUrl(client.serverUrl, item, 'poster', 240, 360)} />
+            <Img class="poster" src={artUrl(client.serverUrl, item, 'poster', 240, 360)} hash={artHash(item, 'poster')} />
             <div class="details-text">
               <p class="eyebrow">Collection</p>
               <h1>{item.Name}</h1>
