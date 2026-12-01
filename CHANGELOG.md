@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.8.1](https://github.com/Pepijnvdliefvoort/thuisbios/compare/v1.8.0...v1.8.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* **ci:** load the PR body cleaner from develop when the base branch lacks it ([#305](https://github.com/Pepijnvdliefvoort/thuisbios/issues/305)) ([e1274a9](https://github.com/Pepijnvdliefvoort/thuisbios/commit/e1274a91bdd47d86d779343dfc101cecd16b081f))
+* **remote:** show Coming soon until a requested title is really in Jellyfin ([#302](https://github.com/Pepijnvdliefvoort/thuisbios/issues/302)) ([16f2a22](https://github.com/Pepijnvdliefvoort/thuisbios/commit/16f2a223107e47292e298f06504ecd988edf367a))
+
 ## [1.8.0](https://github.com/Pepijnvdliefvoort/thuisbios/compare/v1.7.0...v1.8.0) (2026-12-01)
 
 
