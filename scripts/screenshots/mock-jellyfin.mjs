@@ -258,6 +258,30 @@ const STREAMS = [
   { Type: 'Subtitle', Index: 5, Language: 'fra', Codec: 'hdmv_pgs_subtitle', IsTextSubtitleStream: false },
 ];
 
+const SUBTITLE_STREAMS = STREAMS.filter((st) => st.Type === 'Subtitle');
+const dolbyAtmos = { Type: 'Audio', Index: 1, Language: 'eng', Codec: 'eac3', Channels: 6, ChannelLayout: '5.1', Profile: 'Dolby Digital Plus + Dolby Atmos', IsDefault: true };
+const trueHd = { Type: 'Audio', Index: 1, Language: 'eng', Codec: 'truehd', Channels: 8, ChannelLayout: '7.1', Profile: 'TrueHD', IsDefault: true };
+const dubbed = { Type: 'Audio', Index: 2, Language: 'nld', Codec: 'aac', Channels: 2 };
+
+/** Streams that differ per item (by id, so every run looks the same): some 4K Dolby Vision with Atmos, some 4K HDR10 with 7.1, most 1080p SDR; episodes mostly 1080p, a few 720p stereo. */
+function streamsFor(it) {
+  const n = Number(/(\d+)$/.exec(it.Id)?.[1] ?? 0);
+  if (it.Type === 'Episode') {
+    return n % 4 === 3
+      ? [{ Type: 'Video', Index: 0, Codec: 'h264', Height: 720, Width: 1280, VideoRange: 'SDR', VideoRangeType: 'SDR' }, { ...STREAMS[2], Index: 1, IsDefault: true, Channels: 2 }, ...SUBTITLE_STREAMS]
+      : [STREAMS[0], ...STREAMS.slice(1)].map((st) => (st.Type === 'Video' ? { ...st, VideoRange: 'SDR', VideoRangeType: 'SDR' } : st));
+  }
+  if (n % 3 === 2) {
+    return [{ Type: 'Video', Index: 0, Codec: 'hevc', Height: 2160, Width: 3840, VideoRange: 'HDR', VideoRangeType: 'DOVIWithHDR10' }, dolbyAtmos, dubbed, ...SUBTITLE_STREAMS];
+  }
+  if (n % 3 === 0) {
+    return [{ Type: 'Video', Index: 0, Codec: 'hevc', Height: 2160, Width: 3840, VideoRange: 'HDR', VideoRangeType: 'HDR10' }, trueHd, dubbed, ...SUBTITLE_STREAMS];
+  }
+  return STREAMS.map((st) => (st.Type === 'Video' ? { ...st, VideoRange: 'SDR', VideoRangeType: 'SDR' } : st));
+}
+
+const mediaSourcesOf = (it) => [{ Id: it.Id, MediaStreams: streamsFor(it), DefaultAudioStreamIndex: 1 }];
+
 function sessions() {
   const np = items.get(TV_ITEM);
   return [
@@ -498,7 +522,8 @@ function episodesQuery(seriesId, q) {
   }
   const limit = parseInt(q.get('Limit') || '', 10);
   if (limit > 0) eps = eps.slice(0, limit);
-  return { Items: eps.map(strip), TotalRecordCount: eps.length };
+  const withSources = (q.get('Fields') || '').includes('MediaSources');
+  return { Items: eps.map((e) => (withSources ? { ...strip(e), MediaSources: mediaSourcesOf(e) } : strip(e))), TotalRecordCount: eps.length };
 }
 
 const CORS = {
@@ -1227,7 +1252,7 @@ export function startMock({ port = 8097, quickConnectAuthenticated = process.env
       const withSources = fields.includes('MediaSources');
       // Like Jellyfin, People only come with Fields=People.
       const withPeople = fields.split(',').includes('People') && it.people;
-      const out = { ...strip(it), ...(withPeople ? { People: it.people } : {}), ...(withSources ? { MediaSources: [{ Id: it.Id, MediaStreams: STREAMS }] } : {}) };
+      const out = { ...strip(it), ...(withPeople ? { People: it.people } : {}), ...(withSources ? { MediaSources: mediaSourcesOf(it) } : {}) };
       if (fields.includes('Trickplay')) out.Trickplay = trickplayOf(it);
       // Like Jellyfin, Chapters only come with Fields=Chapters.
       if (fields.split(',').includes('Chapters')) out.Chapters = chaptersOf(it);

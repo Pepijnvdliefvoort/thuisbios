@@ -69,6 +69,7 @@ Phone and desktop app (`apps/remote`):
   and Resume watching cards show how much time is left.
   Posters and thumbnails show a blurred colour preview while the real image loads.
 - Details with cast and crew, seasons and episodes, watched marks, and title requests (with a notice on Home when a requested title arrives).
+- The details page of a film or episode shows its quality (resolution, HDR / Dolby Vision, 5.1 / Atmos), so you can see it without starting playback; episode lists show each episode's resolution.
 - My list: save movies and series for later from Details; they show as a row on Home (stored as Jellyfin favorites). The TV details page has the same button.
 - Own player: resume, audio tracks, subtitles with timing, quality (on Auto, a 4K film that the server has to convert plays at 1080p), skip intro, next episode, scrub previews, chapter markers and list.
 - Portrait playback on the phone: a rotate button in the player switches between landscape and portrait. In portrait the video sits at the top with the title, a short description and all controls below it.

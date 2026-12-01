@@ -23,6 +23,7 @@ import { warmBitrate } from '../jellyfin/bitrate';
 import { findPlayTarget, resumeTicks } from '../jellyfin/playTarget';
 import { chooseSeasonId } from '../jellyfin/seasons';
 import { episodeLabel, formatRuntime, formatTicksClock, progressFraction } from '../jellyfin/format';
+import { qualityBadges, shortQualityLabel } from '../jellyfin/mediaInfo';
 import type { BaseItem } from '../jellyfin/types';
 import { primePlayerVideo } from '../playerVideo';
 import { resolveStart } from '../offline/startPosition';
@@ -230,6 +231,7 @@ function DetailsBody({ item, reloaders, refresh }: { item: BaseItem; reloaders: 
     formatRuntime(item.RunTimeTicks),
     item.CommunityRating ? `★ ${item.CommunityRating.toFixed(1)}` : '',
   ].filter(Boolean);
+  const badges = qualityBadges(item.MediaSources ?? []);
 
   const eyebrow =
     isEpisode && item.SeriesName ? (
@@ -460,6 +462,11 @@ function DetailsBody({ item, reloaders, refresh }: { item: BaseItem; reloaders: 
                   <span key={m}>{m}</span>
                 ),
               )}
+              {badges.map((b) => (
+                <span key={b} class="quality-badge">
+                  {b}
+                </span>
+              ))}
             </p>
             {overview}
             {genres}
@@ -489,6 +496,15 @@ function DetailsBody({ item, reloaders, refresh }: { item: BaseItem; reloaders: 
               {eyebrow}
               <h1>{item.Name}</h1>
               <p class="meta">{meta.join('  ·  ')}</p>
+              {badges.length > 0 ? (
+                <p class="quality-badges">
+                  {badges.map((b) => (
+                    <span key={b} class="quality-badge">
+                      {b}
+                    </span>
+                  ))}
+                </p>
+              ) : null}
             </div>
           </div>
           {phoneActions}
@@ -688,6 +704,7 @@ function Episodes({
           const played = isPlayed(ep);
           const current = ep.Id === currentEpisodeId;
           const saved = !desktop && (downloads.get(ep.Id) || { state: '' }).state === 'done';
+          const epQuality = shortQualityLabel(ep.MediaSources ?? []);
           return (
             <li key={ep.Id} class={current ? 'ep current' : 'ep'}>
               <button type="button" class="ep-open" onClick={() => onOpen(ep.Id)}>
@@ -717,6 +734,7 @@ function Episodes({
                   <span class="ep-sub">
                     {current ? (onEpisodePage ? 'Now viewing · ' : 'Up next · ') : ''}
                     {formatRuntime(ep.RunTimeTicks)}
+                    {epQuality ? <span class="quality-badge">{epQuality}</span> : null}
                     {saved ? <span class="dl-done"> · Downloaded</span> : null}
                   </span>
                   {desktop && ep.Overview ? <span class="ep-overview">{ep.Overview}</span> : null}

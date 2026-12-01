@@ -36,7 +36,7 @@ export interface ClientOptions {
 const LIST_FIELDS = 'ProductionYear,RunTimeTicks,ChildCount';
 /** The recently added lists also feed the desktop spotlight, which shows a synopsis, rating and genres. */
 const LATEST_FIELDS = `${LIST_FIELDS},Overview,OfficialRating,CommunityRating,Genres`;
-const DETAIL_FIELDS = 'Overview,Genres,OfficialRating,CommunityRating,RunTimeTicks,ChildCount,ProductionYear,People,PremiereDate,RemoteTrailers';
+const DETAIL_FIELDS = 'Overview,Genres,OfficialRating,CommunityRating,RunTimeTicks,ChildCount,ProductionYear,People,PremiereDate,RemoteTrailers,MediaSources';
 const IMAGE_QUERY = 'EnableImageTypes=Primary,Backdrop,Thumb&ImageTypeLimit=1&EnableUserData=true';
 const enc = encodeURIComponent;
 
@@ -285,7 +285,7 @@ export function createClient(options: ClientOptions): JellyfinClient {
       items(`/Shows/${enc(seriesId)}/Seasons?UserId=${enc(userId)}&Fields=ChildCount&EnableImageTypes=Primary&EnableUserData=true`),
     episodes: (userId, seriesId, seasonId) =>
       items(
-        `/Shows/${enc(seriesId)}/Episodes?SeasonId=${enc(seasonId)}&UserId=${enc(userId)}&Fields=Overview,RunTimeTicks&EnableImageTypes=Primary,Thumb&ImageTypeLimit=1&EnableUserData=true`,
+        `/Shows/${enc(seriesId)}/Episodes?SeasonId=${enc(seasonId)}&UserId=${enc(userId)}&Fields=Overview,RunTimeTicks,MediaSources&EnableImageTypes=Primary,Thumb&ImageTypeLimit=1&EnableUserData=true`,
       ),
     adjacentEpisodes: (userId, seriesId, itemId) =>
       items(`/Shows/${enc(seriesId)}/Episodes?UserId=${enc(userId)}&AdjacentTo=${enc(itemId)}&Fields=${LIST_FIELDS}&${IMAGE_QUERY}`),
