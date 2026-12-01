@@ -199,6 +199,10 @@ input[type="search"], input[type="text"], input[type="url"], input[type="passwor
   background: var(--surface); border: 2px solid transparent; border-radius: var(--radius); appearance: none; -webkit-appearance: none;
 }
 input:focus { outline: none; border-color: var(--accent); }
+.searchfield { position: relative; }
+.searchbox input[type="search"] { padding-right: 48px; }
+.searchbox input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+.search-clear { position: absolute; top: 50%; right: 4px; width: 40px; height: 40px; margin-top: -20px; display: flex; align-items: center; justify-content: center; color: var(--muted); }
 .segmented { display: flex; margin: 8px var(--gutter) 4px; background: var(--surface); border-radius: var(--radius); padding: 3px; }
 .segmented button { flex: 1; min-height: 40px; border-radius: 8px; color: var(--muted); font-weight: 600; }
 .segmented button.active { background: var(--surface-2); color: var(--fg); }
@@ -1160,10 +1164,13 @@ button.rs-row:active { background: var(--surface-2); }
   .grid { grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 28px 18px; padding-top: 20px; }
   .searchbox { top: var(--desk-top); padding: 12px var(--gutter) 12px; }
   .searchbox input[type="search"] {
-    max-width: 640px; min-height: 52px; padding: 0 18px 0 50px; font-size: 17px; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 12px; background-color: rgba(255, 255, 255, 0.06);
+    max-width: 640px; min-height: 52px; padding: 0 54px 0 50px; font-size: 17px; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 12px; background-color: rgba(255, 255, 255, 0.06);
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%238fa4b8' d='M15.5 14h-.8l-.3-.3A6.5 6.5 0 1 0 14 15.5l.3.3v.8l5 5 1.5-1.5zm-6 0a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z'/%3E%3C/svg%3E");
     background-repeat: no-repeat; background-position: 16px center; background-size: 22px; transition: border-color 0.16s ease, background-color 0.16s ease;
   }
+  .searchfield { max-width: 640px; }
+  .search-clear { right: 6px; }
+  .search-clear:hover { color: var(--fg); }
   .searchbox input[type="search"]:hover { background-color: rgba(255, 255, 255, 0.09); }
   .searchbox input[type="search"]:focus { border-color: rgba(255, 255, 255, 0.45); background-color: rgba(255, 255, 255, 0.09); }
   /* Library: title, then Movies / Shows as underline tabs on the left and sort / filter on the right */

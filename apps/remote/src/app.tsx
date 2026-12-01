@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/ho
 import { Logo } from './components/Logo';
 import { MiniPlayer } from './components/MiniPlayer';
 import { TabBar } from './components/TabBar';
+import { focusSearchInput } from './searchFocus';
 import { Toast } from './components/Toast';
 import { TopBar } from './components/TopBar';
 import { HeaderActions } from './components/HeaderActions';
@@ -441,7 +442,11 @@ function Shell({
             {offline || (top && (top.kind === 'nowPlaying' || top.kind === 'connect' || top.kind === 'player')) ? null : <MiniPlayer />}
             {top && (top.kind === 'connect' || top.kind === 'player') ? null : <TabBar
                 tab={tab}
-                onChange={nav.setTab}
+                onChange={(t) => {
+                  // Re-tap on Search: focus inside the tap so iOS opens the keyboard.
+                  if (t === 'search' && tab === 'search' && !top && focusSearchInput()) return;
+                  nav.setTab(t);
+                }}
                 downloads={downloads.supported ? { active: activeCount(downloads.entries) } : undefined}
                 offline={offline}
               />}
