@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { MiniPlayer } from './components/MiniPlayer';
 import { TabBar } from './components/TabBar';
 import { Toast } from './components/Toast';
@@ -26,6 +26,7 @@ import { SignIn } from './screens/SignIn';
 import { enterLandscapeFullscreen } from './fullscreen';
 import { parseConnectParam } from './jellyfin/quickConnect';
 import { clearSession, getDeviceId, loadAudioLang, loadPendingConnect, loadProgressQueue, loadSession, saveProgressQueue, saveSession, savePendingConnect } from './storage';
+import { openDetails } from './viewTransition';
 import { SCROLLER_ID, getScroller, scrollOffset, scrollToOffset } from './scroller';
 import { DownloadEngine } from './offline/downloadEngine';
 import { itemJsonKey } from './offline/downloadKeys';
@@ -234,7 +235,8 @@ function Shell({
   // Keep the tab's scroll position while a screen is open on top of it.
   const savedScroll = useRef(0);
   const open = !!top;
-  useEffect(() => {
+  // A layout effect: a closing Details transition looks for its card right after the update, so the scroll must be back by then.
+  useLayoutEffect(() => {
     scrollToOffset(open ? 0 : savedScroll.current);
   }, [open]);
   const remember = () => {
@@ -276,7 +278,7 @@ function Shell({
     toast,
     openItem: (id) => {
       remember();
-      nav.push({ kind: 'details', id });
+      openDetails(() => nav.push({ kind: 'details', id }), id);
     },
     openPerson: (id, name) => {
       remember();

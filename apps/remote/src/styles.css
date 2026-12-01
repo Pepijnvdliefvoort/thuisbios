@@ -253,6 +253,16 @@ input:focus { outline: none; border-color: var(--accent); }
   .nowplaying { animation: screen-fade 200ms ease-out backwards; }
   .nowplaying > * { animation: screen-rise 200ms ease-out backwards; }
 }
+/* Shared-element transition (viewTransition.ts): the tapped card art and the Details poster/hero share one name. The page
+   itself cross-fades in the same 250 ms, so the screens' own fade/rise is off while a transition runs (never two stacked). */
+html.vt-active main, html.vt-active main > *, html.vt-active .details, html.vt-active .details > *,
+html.vt-active .person-screen, html.vt-active .person-screen > *, html.vt-active .requests-screen, html.vt-active .requests-screen > * { animation: none !important; }
+::view-transition-group(*) { animation-duration: 260ms; animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1); }
+::view-transition-old(root), ::view-transition-new(root) { animation-timing-function: ease-out; }
+::view-transition-old(poster-hero), ::view-transition-new(poster-hero) { height: 100%; width: 100%; object-fit: cover; }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: 1ms !important; }
+}
 @media (prefers-reduced-motion: reduce) {
   main:not([hidden]), main:not([hidden]) > *, .details, .details > *, .person-screen, .person-screen > *, .requests-screen, .requests-screen > *,
   .nowplaying, .nowplaying > * { animation-duration: 1ms !important; }
@@ -280,6 +290,10 @@ input:focus { outline: none; border-color: var(--accent); }
 .details-skel-phone .skel-hero { width: 100%; aspect-ratio: 16 / 9; border-radius: 0; }
 .details-skel-phone .skel-body { padding: 16px var(--gutter); display: flex; flex-direction: column; gap: 14px; }
 .details-skel-phone .skel-title { width: 70%; height: 32px; border-radius: 8px; }
+.details-skel-phone .skel-main { display: flex; gap: 14px; align-items: flex-end; margin-top: -72px; }
+.details-skel-phone .skel-main .skel-title { flex: 1; width: auto; margin-bottom: 4px; }
+.skel-poster-slot { display: block; width: 100px; height: 150px; flex: none; border-radius: 8px; overflow: hidden; background: var(--surface-2); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5); }
+.skel-poster-slot .img { display: block; width: 100%; height: 100%; }
 .details-skel-phone .skel-row { display: flex; gap: 12px; }
 .details-skel-phone .skel-chip { width: 52px; height: 16px; }
 .details-skel-phone .skel-chip.wide { width: 84px; }
