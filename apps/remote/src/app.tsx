@@ -46,6 +46,7 @@ import { isDesktop, useDesktop } from './useDesktop';
 import { useBottomInset } from './useBottomInset';
 import { useScrollerRefresh } from './useScrollerRefresh';
 import { usePrivateLibrary } from './usePrivateLibrary';
+import { useLiveUpdates, useServerSocket } from './useLiveUpdates';
 import { useSyncPlay } from './useSyncPlay';
 import { useTv } from './useTv';
 
@@ -150,7 +151,8 @@ function Shell({
   };
   const tv = useTv(baseClient, session.userId, getDeviceId(), toast);
   const requests = useRequests(session);
-  const syncplay = useSyncPlay(baseClient, session, toast);
+  const socket = useServerSocket(session);
+  const syncplay = useSyncPlay(baseClient, session, socket, toast);
 
   // The download queue lives as long as the app, so progress keeps going while the user browses.
   const engine = useMemo(() => {
@@ -219,6 +221,8 @@ function Shell({
     }
   }, []);
 
+  // Server pushes (watched state, library changes) reload the visible data; never while offline.
+
   // Counts playback endings so Home can refresh its Resume watching row.
   const [playbackEnded, setPlaybackEnded] = useState(0);
   const [libraryChanged, setLibraryChanged] = useState(0);
@@ -227,6 +231,7 @@ function Shell({
     phone: nav.stack.length > 0 && nav.stack[nav.stack.length - 1].kind === 'player',
   };
   const top = visibleTop(offline, nav.stack);
+  const onLiveChange = useLiveUpdates(socket, offline, playing.phone);
   const tab = effectiveTab(offline, nav.tab);
   const prevPlaying = useRef(playing);
   useEffect(() => {
@@ -302,6 +307,7 @@ function Shell({
     playbackEnded,
     libraryChanged,
     refreshLibrary: () => setLibraryChanged((n) => n + 1),
+    onLiveChange,
     offline,
     toast,
     openItem: (id) => {
