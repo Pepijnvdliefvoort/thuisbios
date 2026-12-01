@@ -1048,7 +1048,11 @@ function createSyncPlay() {
     socket.on('error', close);
   }
 
-  return { route, upgrade, session };
+  // Dev helper: pushes a server message (such as UserDataChanged) to every connected socket.
+  const broadcast = (message) => {
+    for (const deviceId of sockets.keys()) write(deviceId, message);
+  };
+  return { route, upgrade, session, broadcast };
 }
 
 // ---------- chapters ----------
@@ -1113,6 +1117,12 @@ export function startMock({ port = 8097, quickConnectAuthenticated = process.env
           data = JSON.parse(body || '{}');
         } catch {
           // ignore a broken body
+        }
+        // POST /__mock/emit with a body like {"MessageType":"UserDataChanged","Data":{"UserDataList":[{"ItemId":"..."}]}}
+        // pushes that message to the open sockets, to try live updates.
+        if (req.method === 'POST' && path === '/__mock/emit') {
+          syncPlay.broadcast(data);
+          return send(204, {});
         }
         if (process.env.MOCK_LOG === '1') process.stderr.write(`[mock-jellyfin] user data ${m[1]} ${JSON.stringify(data)}\n`);
         if (i) i.UserData = { ...i.UserData, ...(data.PlaybackPositionTicks !== undefined ? { PlaybackPositionTicks: data.PlaybackPositionTicks } : {}), LastPlayedDate: new Date().toISOString() };

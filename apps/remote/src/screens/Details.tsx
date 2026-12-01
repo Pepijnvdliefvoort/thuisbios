@@ -28,6 +28,7 @@ import { primePlayerVideo } from '../playerVideo';
 import { resolveStart } from '../offline/startPosition';
 import { canAddToList, isInList, myListToggle } from '../jellyfin/myList';
 import { allWatched, isWatched, watchedToggle, type WatchedScope } from '../jellyfin/watched';
+import { affectsItem } from '../liveUpdates';
 import { useAsync, useRegisterReload, type Reloaders } from '../useAsync';
 import { useDesktop } from '../useDesktop';
 import { useScrollLock } from '../useScrollLock';
@@ -54,7 +55,7 @@ function useSetWatched(refresh: () => Promise<unknown>) {
 }
 
 export function Details({ id, onBack }: { id: string; onBack: () => void }) {
-  const { client, session, offline } = useApp();
+  const { client, session, offline, onLiveChange } = useApp();
   // Measure the connection now, so pressing Play does not wait for it.
   useEffect(() => {
     if (!offline) warmBitrate(client);
@@ -65,6 +66,18 @@ export function Details({ id, onBack }: { id: string; onBack: () => void }) {
   const pageRef = useRef<HTMLDivElement>(null);
   const refresh = () => Promise.all([item.reload(), ...Array.from(reloaders.current, (reload) => reload())]);
   const pull = usePullToRefresh(pageRef, refresh);
+  // The server says this item (or its series or season) changed: reload quietly. Series, seasons and collections list children, so any change counts.
+  const live = useRef({ refresh, item: item.data });
+  live.current = { refresh, item: item.data };
+  useEffect(
+    () =>
+      onLiveChange((change) => {
+        const data = live.current.item;
+        const broad = !!data && (data.Type === 'Series' || data.Type === 'Season' || data.Type === 'BoxSet');
+        if (affectsItem(change, [id, data && data.SeriesId, data && data.SeasonId], broad)) void live.current.refresh();
+      }),
+    [onLiveChange, id],
+  );
   const desktop = useDesktop();
   return (
     <div class="details" ref={pageRef}>

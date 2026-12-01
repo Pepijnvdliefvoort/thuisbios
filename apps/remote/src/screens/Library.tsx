@@ -1,4 +1,4 @@
-import { useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { FilterSheet, SortSheet } from '../components/LibrarySheets';
 import { Icon } from '../components/Icon';
 import { PullSpinner } from '../components/PullSpinner';
@@ -18,7 +18,7 @@ type Tab = MediaType | 'BoxSet';
 const TAB_LABELS: Record<Tab, string> = { Movie: 'Movies', Series: 'Shows', BoxSet: 'Collections' };
 
 export function Library() {
-  const { client, session, offline } = useApp();
+  const { client, session, offline, onLiveChange } = useApp();
   const [tab, setTab] = useState<Tab>('Movie');
   const collectionsTab = tab === 'BoxSet';
   // Sort and filters belong to Movies and Shows; the Collections tab keeps the Movies state out of the way.
@@ -45,6 +45,10 @@ export function Library() {
   );
   const items = collectionsTab ? boxSets : library;
   const genres = useAsync(() => client.genres(session.userId, type).catch(() => [] as string[]), [client, session.userId, type]);
+  // The server says something changed: reload the list quietly.
+  const reloadLive = useRef<() => void>(() => undefined);
+  reloadLive.current = () => void items.reload();
+  useEffect(() => onLiveChange(() => reloadLive.current()), [onLiveChange]);
   const desktop = useDesktop();
   const pageRef = useRef<HTMLDivElement>(null);
   const pull = usePullToRefresh(pageRef, () => Promise.all([library.reload(), boxSets.reload()]));

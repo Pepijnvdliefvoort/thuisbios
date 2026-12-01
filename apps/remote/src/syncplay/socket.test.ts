@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createSyncPlaySocket, keepAliveIntervalMs, reconnectDelayMs, socketUrl, type SocketStatus } from './socket';
+import { createServerSocket, createSyncPlaySocket, keepAliveIntervalMs, reconnectDelayMs, socketUrl, type SocketStatus } from './socket';
 import type { SyncPlayMessage } from './protocol';
 
 class FakeWebSocket {
@@ -35,15 +35,14 @@ class FakeWebSocket {
 function make() {
   const messages: SyncPlayMessage[] = [];
   const statuses: SocketStatus[] = [];
-  const sock = createSyncPlaySocket({
+  const hub = createServerSocket({
     serverUrl: 'https://srv:8920',
     token: 't k',
     deviceId: 'dev',
-    onMessage: (m) => messages.push(m),
-    onStatus: (s) => statuses.push(s),
     WebSocketCtor: FakeWebSocket as unknown as typeof WebSocket,
   });
-  return { sock, messages, statuses };
+  const sock = createSyncPlaySocket({ socket: hub, onMessage: (m) => messages.push(m), onStatus: (s) => statuses.push(s) });
+  return { sock, hub, messages, statuses };
 }
 
 beforeEach(() => {
@@ -62,7 +61,7 @@ describe('helpers', () => {
   });
 });
 
-describe('createSyncPlaySocket', () => {
+describe('shared socket and SyncPlay adapter', () => {
   it('open() resolves when the socket opens', async () => {
     const { sock, statuses } = make();
     let done = false;
@@ -118,26 +117,56 @@ describe('createSyncPlaySocket', () => {
     expect(sock.status()).toBe('open');
   });
 
-  it('close() stops everything and rejects a pending open()', async () => {
-    const { sock } = make();
+  it('close() stops listening, keeps the shared socket and rejects a pending open()', async () => {
+    const { sock, hub, messages } = make();
     const p = sock.open();
     sock.close();
     await expect(p).rejects.toThrow();
-    vi.advanceTimersByTime(60_000);
-    expect(FakeWebSocket.instances).toHaveLength(1);
     expect(sock.status()).toBe('closed');
-    // Can be opened again.
+    FakeWebSocket.instances[0].open();
+    FakeWebSocket.instances[0].receive({ MessageType: 'SyncPlayGroupUpdate', Data: { GroupId: 'g', Type: 'NotInGroup' } });
+    expect(messages).toEqual([]);
+    expect(hub.status()).toBe('open');
+    // Can be opened again on the same connection.
     void sock.open();
+    expect(FakeWebSocket.instances).toHaveLength(1);
+    hub.stop();
+  });
+
+  it('shares one connection between listeners', () => {
+    const { sock, hub, messages } = make();
+    const seen: unknown[] = [];
+    hub.subscribe((m) => seen.push(m.MessageType));
+    hub.start();
+    void sock.open();
+    expect(FakeWebSocket.instances).toHaveLength(1);
+    FakeWebSocket.instances[0].open();
+    FakeWebSocket.instances[0].receive({ MessageType: 'UserDataChanged', Data: {} });
+    expect(seen).toEqual(['UserDataChanged']);
+    expect(messages).toEqual([]);
+  });
+
+  it('reconnect() skips the backoff and force replaces an open socket', () => {
+    const { hub } = make();
+    hub.start();
+    FakeWebSocket.instances[0].open();
+    hub.reconnect();
+    expect(FakeWebSocket.instances).toHaveLength(1);
+    hub.reconnect(true);
     expect(FakeWebSocket.instances).toHaveLength(2);
+    FakeWebSocket.instances[1].drop();
+    hub.reconnect();
+    expect(FakeWebSocket.instances).toHaveLength(3);
+    vi.advanceTimersByTime(60_000);
+    expect(FakeWebSocket.instances).toHaveLength(3);
   });
 
   it('retries when the constructor throws', () => {
     let n = 0;
-    const sock = createSyncPlaySocket({
+    const hub = createServerSocket({
       serverUrl: 'http://s',
       token: 't',
       deviceId: 'd',
-      onMessage: () => undefined,
       WebSocketCtor: class {
         constructor() {
           if (n++ === 0) throw new Error('bad');
@@ -145,9 +174,9 @@ describe('createSyncPlaySocket', () => {
         }
       } as unknown as typeof WebSocket,
     });
-    void sock.open();
+    hub.start();
     vi.advanceTimersByTime(1000);
     expect(FakeWebSocket.instances).toHaveLength(1);
-    sock.close();
+    hub.stop();
   });
 });

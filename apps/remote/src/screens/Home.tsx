@@ -33,7 +33,7 @@ const shown = (rows: (TitleRow | null)[]): TitleRow[] => rows.filter((r): r is T
 
 /** `active`: Home is the screen on view (it stays mounted under the other tabs and screens). */
 export function Home({ active = true }: { active?: boolean }) {
-  const { client, session, playbackEnded, libraryChanged, offline, syncplay, toast, playHere } = useApp();
+  const { client, session, playbackEnded, libraryChanged, onLiveChange, offline, syncplay, toast, playHere } = useApp();
   const desktop = useDesktop();
   const u = session.userId;
   const resume = useAsync(() => client.resume(u, 40).then((items) => recentResumes(items, Date.now())), [client, u]);
@@ -78,6 +78,10 @@ export function Home({ active = true }: { active?: boolean }) {
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [playbackEnded, libraryChanged]);
+  // The server says something changed (watched state, new titles): reload the rows quietly (old rows stay while it loads).
+  const reloadRows = useRef<Array<() => Promise<void>>>([]);
+  reloadRows.current = [resume.reload, nextUp.reload, myList.reload, movies.reload, shows.reload, becauseRows.reload, library.reload];
+  useEffect(() => onLiveChange(() => reloadRows.current.forEach((reload) => void reload())), [onLiveChange]);
   // Open watch together groups (Jellyfin SyncPlay) to join; asked only while Home is on screen and online.
   const groups = joinableGroups(useGroupList(syncplay.list, active && !offline), syncplay.group ? syncplay.group.groupId : null);
   const join = async (g: GroupInfo) => {

@@ -2,6 +2,7 @@ import { createContext } from 'preact';
 import { useContext } from 'preact/hooks';
 import type { JellyfinClient } from './jellyfin/client';
 import type { BaseItem, Session } from './jellyfin/types';
+import type { LiveChange } from './liveUpdates';
 import type { ProgressSync } from './offline/progressSync';
 import type { DownloadsApi } from './offline/useDownloads';
 import type { RequestsState } from './useRequests';
@@ -28,6 +29,8 @@ export interface AppContext {
   libraryChanged: number;
   /** Tells Home that watched state changed. */
   refreshLibrary(): void;
+  /** Listens to quiet server-pushed changes (debounced); returns the unsubscribe function. Reload visible data without a skeleton. */
+  onLiveChange(listener: (change: LiveChange) => void): () => void;
   openItem(id: string): void;
   /** Opens a person's screen (from the cast row on Details). */
   openPerson(id: string, name: string): void;
