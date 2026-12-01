@@ -16,7 +16,7 @@ export function QrCode({ text, size }: { text: string; size: number }) {
       aria-label="QR code"
     >
       <rect width={side} height={side} fill="#fff" />
-      <path d={qrPath(matrix, QUIET)} fill="#0b0b10" />
+      <path d={qrPath(matrix, QUIET)} fill="#07101a" />
     </svg>
   );
 }
