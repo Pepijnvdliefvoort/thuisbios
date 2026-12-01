@@ -15,7 +15,7 @@ export function SuggestionList({
   onWithdraw,
 }: {
   items: Suggestion[];
-  /** 'requested' shows the (withdrawable) Requested button, 'added' a disabled In library, 'none' the Request button. */
+  /** 'requested' shows the (withdrawable) Requested button, 'added' a disabled Coming soon, 'none' the Request button. */
   stateOf: (s: Suggestion) => 'requested' | 'added' | 'none';
   busyKey: string | null;
   onRequest: (s: Suggestion) => void;
@@ -60,7 +60,7 @@ export function SuggestionList({
               </button>
             ) : state === 'added' ? (
               <button type="button" class="req-btn requested" disabled>
-                <Icon name="check" size={16} /> In library
+                <Icon name="timer" size={16} /> Coming soon
               </button>
             ) : done ? (
               <button type="button" class="req-btn requested" disabled>

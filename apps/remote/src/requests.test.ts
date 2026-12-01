@@ -102,9 +102,9 @@ describe('arrivedRequests', () => {
   const now = Date.parse('2026-06-30T12:00:00Z');
   const at = (days: number) => new Date(now - days * 86400000).toISOString();
   const req = (id: string, over: Partial<TitleRequest> = {}): TitleRequest =>
-    ({ ...item, id, userId: 'u', status: 'added', handledAt: at(1), ...over }) as TitleRequest;
+    ({ ...item, id, userId: 'u', status: 'added', itemId: 'jf1', handledAt: at(1), ...over }) as TitleRequest;
 
-  it('keeps own, added, recent, unseen requests, newest first', () => {
+  it('keeps own, added, recent, unseen requests that are in Jellyfin, newest first', () => {
     const list = [
       req('old', { handledAt: at(2) }),
       req('new', { handledAt: at(0.5) }),
@@ -112,6 +112,7 @@ describe('arrivedRequests', () => {
       req('open', { status: 'open' }),
       req('stale', { handledAt: at(31) }),
       req('seen'),
+      req('notyet', { itemId: undefined }),
       req('nodate', { handledAt: undefined }),
     ];
     expect(arrivedRequests(list, 'u', new Set(['seen']), now).map((r) => r.id)).toEqual(['new', 'old']);

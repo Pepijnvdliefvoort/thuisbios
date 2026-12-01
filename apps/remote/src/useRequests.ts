@@ -10,7 +10,7 @@ export interface RequestsState {
   isAdmin: boolean;
   /** Open requests waiting for the admin; always 0 for other users, who get no badge. */
   badge: number;
-  /** This user's own requests that arrived in the library and were not dismissed yet, newest first. */
+  /** This user's own requests that arrived in the library (found in Jellyfin) and were not dismissed yet, newest first. */
   arrivals: TitleRequest[];
   /** Marks an arrival as seen (stored per user on this device) and removes it from `arrivals`. */
   dismissArrival(id: string): void;

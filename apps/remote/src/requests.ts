@@ -161,10 +161,13 @@ export const typeLabel = (type: RequestType | undefined): string => (type === 'm
 
 const ARRIVAL_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
 
-/** This user's requests that arrived in the library within the last 30 days and were not dismissed yet, newest first. */
+/**
+ * This user's added requests that really are in the library (they have an itemId, set once Jellyfin has the title),
+ * handled within the last 30 days and not dismissed yet, newest first.
+ */
 export function arrivedRequests(list: TitleRequest[], userId: string, seen: ReadonlySet<string>, nowMs: number): TitleRequest[] {
   const handled = (r: TitleRequest): number => (r.handledAt ? Date.parse(r.handledAt) : NaN);
   return list
-    .filter((r) => r.userId === userId && r.status === 'added' && !seen.has(r.id) && nowMs - handled(r) <= ARRIVAL_WINDOW_MS)
+    .filter((r) => r.userId === userId && r.status === 'added' && !!r.itemId && !seen.has(r.id) && nowMs - handled(r) <= ARRIVAL_WINDOW_MS)
     .sort((a, b) => handled(b) - handled(a));
 }
