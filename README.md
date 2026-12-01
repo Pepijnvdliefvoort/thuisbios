@@ -149,7 +149,7 @@ squashed. `main` holds releases only, cut by [release-please](https://github.com
 (tag `vX.Y.Z`). See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 CI (`.github/workflows/ci.yml`) checks commit and branch names, Markdown, version consistency, and
-typecheck, test and build of the changed parts. `release-please.yml` handles releases and pushes the Docker image to GHCR.
+typecheck, test and build of the changed parts. `release-please.yml` handles releases and pushes the Docker image to GHCR. `clean-pr-body.yml` removes automatically added tool attribution lines from PR descriptions.
 
 ## License
 
