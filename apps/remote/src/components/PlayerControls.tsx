@@ -70,6 +70,12 @@ interface Props {
   scrubSource?: ScrubSource | null;
   /** Chapters of the item (2 or more, else empty): markers on the bar, the name in the tooltip and a list to jump to. */
   chapters?: Chapter[];
+  /** Phone only: the portrait / landscape switch. `upright` is the current choice; absent on desktop. */
+  orientation?: { upright: boolean; onToggle(): void };
+  /** Show the portrait layout (the video is on top, these controls fill the rest of the screen and stay visible). */
+  uprightLayout?: boolean;
+  /** The item's description, shown under the title in the portrait layout. */
+  overview?: string;
 }
 
 /** Streaming-style overlay: top bar, centre buttons and a bottom bar with the scrub bar, the audio and subtitle menu and the quality menu. */
@@ -84,6 +90,7 @@ export function PlayerControls(p: Props) {
   const [pulse, setPulse] = useState(false);
   const wasPaused = useRef(p.paused);
   const scrubEl = useRef<HTMLDivElement>(null);
+  const rootEl = useRef<HTMLDivElement>(null);
   const d = p.desktop;
   const nav = p.episodeNav;
   const chapters = p.chapters && p.chapters.length >= 2 ? p.chapters : [];
@@ -266,6 +273,132 @@ export function PlayerControls(p: Props) {
         ))}
       </div>
     ) : null;
+
+  const rot = p.orientation;
+  const rotLabel = rot ? (rot.upright ? 'Landscape' : 'Portrait') : '';
+
+  // Portrait layout: the preview sits in the overlay root (not in the scrolling panel, which would clip it), placed from the bar's screen box.
+  const scrubTipUp = () => {
+    const bar = scrubEl.current;
+    const root = rootEl.current;
+    if (tipAt === null || !(total > 0) || !bar || !root) return null;
+    const f = Math.max(0, Math.min(1, tipAt));
+    const b = bar.getBoundingClientRect();
+    const r = root.getBoundingClientRect();
+    const chapter = chapters[chapterAt(chapters, f * total)];
+    return (
+      <ScrubPreview
+        source={p.scrubSource || null}
+        seconds={f * total}
+        x={b.left - r.left + f * b.width}
+        y={b.top - r.top - 4}
+        containerWidth={r.width}
+        thumbWidth={160}
+        label={chapter ? chapter.label : undefined}
+      />
+    );
+  };
+
+  if (p.uprightLayout && !d) {
+    const remaining = total > 0 ? `-${formatClock(Math.max(0, total - shown))}` : '';
+    const chip = (label: string, icon: 'captions' | 'gear' | 'chapters' | 'rotate', onClick: () => void, extra = '', expanded?: boolean, aria = label) => (
+      <button type="button" class={'pcu-chip' + extra} onClick={onClick} aria-label={aria} aria-expanded={expanded} aria-haspopup={expanded === undefined ? undefined : 'menu'}>
+        <Icon name={icon} size={22} />
+        <span>{label}</span>
+      </button>
+    );
+    return (
+      <div class={'pc pc-up' + (p.buffering ? ' buffering' : '') + (p.paused ? ' paused' : '')} ref={rootEl} onPointerDown={p.onInteract}>
+        <div class="pcu-head">
+          <button type="button" class="pc-btn" onClick={p.onBack} aria-label="Back">
+            <Icon name="back" />
+          </button>
+        </div>
+        <div class={'pcu-bigplay' + (p.paused && !p.buffering ? ' on' : '')} aria-hidden="true">
+          <Icon name="play" size={34} />
+        </div>
+        <div class="pcu-panel">
+          <div class="pcu-info">
+            {p.eyebrow ? <p class="pcu-eyebrow">{p.eyebrow}</p> : null}
+            <h1 class="pcu-title">{p.title}</h1>
+            {p.overview ? <p class="pcu-overview">{p.overview}</p> : null}
+          </div>
+          <div class="pcu-controls">
+            <div class="pcu-progress">
+              <div
+                ref={scrubEl}
+                class={'pc-scrub pcu-scrub' + (preview !== null ? ' dragging' : '')}
+                role="slider"
+                aria-label="Position"
+                aria-valuemin={0}
+                aria-valuemax={Math.round(total)}
+                aria-valuenow={Math.round(shown)}
+                onPointerDown={onDown}
+                onPointerMove={onMove}
+                onPointerUp={onUp}
+                onPointerCancel={onCancel}
+              >
+                <div class="pc-track">
+                  <i class="pc-buffered" style={{ width: pct(p.buffered) }} />
+                  <i class="pc-played" style={{ width: pct(shown) }} />
+                </div>
+                {markers}
+                <i class="pc-thumb" style={{ left: pct(shown) }} />
+              </div>
+              <div class="pcu-times">
+                <span>{formatClock(shown)}</span>
+                <span>{remaining}</span>
+              </div>
+            </div>
+            <div class="pcu-transport">
+              {nav ? (
+                <button type="button" class="pc-btn pcu-ep" onClick={nav.onPrevious} disabled={!nav.hasPrevious} aria-label="Previous episode">
+                  <Icon name="prev" size={30} />
+                </button>
+              ) : null}
+              <button type="button" class="pc-btn pcu-skip" onClick={() => p.onSkip(-10)} aria-label="Back 10 seconds">
+                <Icon name="rewind10" size={36} />
+              </button>
+              <button type="button" class="pc-btn pcu-play" onClick={p.onTogglePlay} aria-label={p.paused ? 'Play' : 'Pause'}>
+                <Icon name={p.paused ? 'play' : 'pause'} size={40} />
+              </button>
+              <button type="button" class="pc-btn pcu-skip" onClick={() => p.onSkip(10)} aria-label="Forward 10 seconds">
+                <Icon name="forward10" size={36} />
+              </button>
+              {nav ? (
+                <button type="button" class="pc-btn pcu-ep" onClick={nav.onNext} disabled={!nav.hasNext} aria-label="Next episode">
+                  <Icon name="next" size={30} />
+                </button>
+              ) : null}
+            </div>
+            <div class="pcu-chips">
+              {chip(showAudio ? 'Audio' : 'Subtitles', 'captions', () => toggleMenu('cc'), p.selected >= 0 ? ' on' : '', open === 'cc', menuLabel)}
+              {showQuality ? chip('Quality', 'gear', () => toggleMenu('quality'), '', open === 'quality') : null}
+              {chapters.length >= 2 ? chip('Chapters', 'chapters', () => toggleMenu('chapters'), '', open === 'chapters') : null}
+              {rot ? chip(rotLabel, 'rotate', rot.onToggle) : null}
+              {p.together ? (
+                <button type="button" class="pcu-chip pcu-together" onClick={p.together.onOpen} aria-label={`Watch together, ${p.together.count} watching`}>
+                  <Icon name="group" size={20} />
+                  <span>Together · {p.together.count}</span>
+                </button>
+              ) : null}
+            </div>
+          </div>
+        </div>
+        {open !== null ? <div class="pc-backdrop" onClick={closeMenu} /> : null}
+        {ccPanel}
+        {qualityPanel}
+        {chaptersPanel}
+        {scrubTipUp()}
+        {p.buffering ? (
+          <div class="pc-loading" role="status">
+            <span class="pc-spinner" />
+            <span>Loading...</span>
+          </div>
+        ) : null}
+      </div>
+    );
+  }
 
   if (d) {
     return (
@@ -508,6 +641,11 @@ export function PlayerControls(p: Props) {
           >
             <Icon name="captions" />
           </button>
+          {rot ? (
+            <button type="button" class="pc-btn pc-rot" onClick={rot.onToggle} aria-label={rotLabel}>
+              <Icon name="rotate" />
+            </button>
+          ) : null}
         </div>
       </div>
 
