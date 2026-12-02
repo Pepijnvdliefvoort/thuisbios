@@ -22,13 +22,40 @@ public class ThuisbiosViewController: CAPBridgeViewController {
     }
 
     override public func capacitorDidLoad() {
-        // The web app has its own navigation; no swipe-back gesture, no link previews.
-        webView?.allowsBackForwardNavigationGestures = false
+        // The phone web app keeps its screens in browser history (pushState in apps/remote/src/nav.ts,
+        // which already tells an iOS swipe-back pop from its own Back button), so the system edge swipe
+        // goes back one screen, as in Safari and the home-screen app. The start page uses
+        // location.replace, so swiping back never returns to it.
+        webView?.allowsBackForwardNavigationGestures = true
+        // No link previews.
         webView?.allowsLinkPreview = false
         // The page is a fixed full-screen layout that scrolls inside its own container. The outer
         // scroll view must never move, bounce or inset the page, or it slides under the status bar.
         webView?.scrollView.bounces = false
         webView?.scrollView.contentInsetAdjustmentBehavior = .never
+        hideScrollEdgeEffects()
+    }
+
+    override public func viewDidLoad() {
+        super.viewDidLoad()
+        hideScrollEdgeEffects()
+    }
+
+    override public func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        hideScrollEdgeEffects()
+    }
+
+    /// iOS 26 added UIScrollView scroll edge effects, and WKWebView's scroll view applies a blur
+    /// and fade under the status bar and at the bottom. The web app paints its own opaque
+    /// status-bar strip and bottom tab bar, so the system fade only made the header look cut off
+    /// (logo and buttons clipped). Hide both effects. This runs from capacitorDidLoad, viewDidLoad
+    /// and viewWillAppear because the web view may be replaced or reconfigured before it is final.
+    private func hideScrollEdgeEffects() {
+        if #available(iOS 26.0, *) {
+            webView?.scrollView.topEdgeEffect.isHidden = true
+            webView?.scrollView.bottomEdgeEffect.isHidden = true
+        }
     }
 
     override public var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
