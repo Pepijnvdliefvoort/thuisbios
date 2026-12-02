@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.10.1](https://github.com/Pepijnvdliefvoort/thuisbios/compare/v1.10.0...v1.10.1) (2026-12-02)
+
+
+### Bug Fixes
+
+* **ios:** use the full screen in the iPhone app ([#317](https://github.com/Pepijnvdliefvoort/thuisbios/issues/317)) ([1265ae2](https://github.com/Pepijnvdliefvoort/thuisbios/commit/1265ae2dafbc7b4b01e311163ebbd407b3fd10d0))
+
 ## [1.10.0](https://github.com/Pepijnvdliefvoort/thuisbios/compare/v1.9.0...v1.10.0) (2026-12-01)
 
 
