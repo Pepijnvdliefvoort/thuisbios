@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.10.3](https://github.com/Pepijnvdliefvoort/thuisbios/compare/v1.10.2...v1.10.3) (2026-12-02)
+
+
+### Bug Fixes
+
+* **remote:** let the page scroll visibly under the clock in the iPhone app ([#328](https://github.com/Pepijnvdliefvoort/thuisbios/issues/328)) ([d80c640](https://github.com/Pepijnvdliefvoort/thuisbios/commit/d80c6406554b5ff26fc53e02fedbb427bbb39517))
+
 ## [1.10.2](https://github.com/Pepijnvdliefvoort/thuisbios/compare/v1.10.1...v1.10.2) (2026-12-02)
 
 
