@@ -15,7 +15,7 @@ function plugin(): StatusBarPlugin | null {
 }
 
 /**
- * Native app: shows or hides the iOS status bar through the Capacitor StatusBar plugin that the shell injects as a
+ * Native app: shows or hides the status bar through the Capacitor StatusBar plugin that the shell injects as a
  * global. Shells installed before the plugin existed have no such global: then this does nothing. Never throws.
  */
 export function setStatusBarHidden(hidden: boolean, native: boolean = isNativeApp()): void {

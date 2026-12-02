@@ -87,7 +87,7 @@ jobs:
                 *.md|.markdownlint-cli2.jsonc) markdown=true ;;
               esac
               case "$f" in
-                package.json|apps/tv/package.json|apps/remote/package.json|apps/ios/package.json|apps/tv/public/config.xml) versions=true ;;
+                package.json|apps/tv/package.json|apps/remote/package.json|apps/mobile/package.json|apps/tv/public/config.xml) versions=true ;;
                 scripts/check-versions.mjs|.release-please-manifest.json|release-please-config.json) versions=true ;;
               esac
             done <<< "$files"

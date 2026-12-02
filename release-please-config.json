@@ -42,7 +42,7 @@
         },
         {
           "type": "json",
-          "path": "apps/ios/package.json",
+          "path": "apps/mobile/package.json",
           "jsonpath": "$.version"
         },
         "apps/tv/public/config.xml"
