@@ -1,6 +1,6 @@
 {
   "name": "@thuisbios/ios",
-  "version": "1.10.3",
+  "version": "1.10.4",
   "private": true,
   "type": "module",
   "description": "Thuisbios iOS app: a thin Capacitor shell around the hosted phone app, so picture-in-picture works",
