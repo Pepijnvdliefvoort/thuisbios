@@ -22,8 +22,12 @@ public class ThuisbiosViewController: CAPBridgeViewController {
     }
 
     override public func capacitorDidLoad() {
-        // The web app has its own navigation; no swipe-back gesture, no link previews.
-        webView?.allowsBackForwardNavigationGestures = false
+        // The phone web app keeps its screens in browser history (pushState in apps/remote/src/nav.ts,
+        // which already tells an iOS swipe-back pop from its own Back button), so the system edge swipe
+        // goes back one screen, as in Safari and the home-screen app. The start page uses
+        // location.replace, so swiping back never returns to it.
+        webView?.allowsBackForwardNavigationGestures = true
+        // No link previews.
         webView?.allowsLinkPreview = false
         // The page is a fixed full-screen layout that scrolls inside its own container. The outer
         // scroll view must never move, bounce or inset the page, or it slides under the status bar.
