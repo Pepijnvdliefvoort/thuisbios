@@ -28,6 +28,7 @@ import { SignIn } from './screens/SignIn';
 import { enterLandscapeFullscreen } from './fullscreen';
 import { isInPip, onPipChange } from './pip';
 import { getPlayerVideo } from './playerVideo';
+import { setStatusBarHidden } from './nativeStatusBar';
 import { parseConnectParam } from './jellyfin/quickConnect';
 import { clearSession, getDeviceId, loadAudioLang, loadPendingConnect, loadProgressQueue, loadSession, saveProgressQueue, saveSession, savePendingConnect } from './storage';
 import { openDetails } from './viewTransition';
@@ -261,6 +262,13 @@ function Shell({
   }
   const playerScreen: PlayerScreen | null = top && top.kind === 'player' ? top : background.current;
   const inBackground = !!playerScreen && playerScreen !== top;
+  // Native app: the video uses the whole screen, so the status bar is hidden while the player is the visible top screen
+  // (not while it only keeps playing in the background during picture-in-picture).
+  const playerVisible = !!playerScreen && !inBackground;
+  useEffect(() => {
+    setStatusBarHidden(playerVisible);
+    return () => setStatusBarHidden(false);
+  }, [playerVisible]);
   const dropBackground = () => {
     background.current = null;
     setPipTick((n) => n + 1);

@@ -1,11 +1,13 @@
 import { render } from 'preact';
 import { App } from './app';
 import { applyIosGlass } from './iosGlass';
+import { lockDocumentScroll } from './nativeScroll';
 import { trackViewportHeight } from './viewport';
 import './styles.css';
 
 applyIosGlass();
 trackViewportHeight();
+lockDocumentScroll();
 
 // Keeps a copy of the app on the phone so it opens without a network. Failure is silent: the app works without it.
 if (import.meta.env.PROD && 'serviceWorker' in navigator && window.isSecureContext) {
