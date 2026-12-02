@@ -82,8 +82,10 @@ Phone and desktop app (`apps/remote`):
   (Dashboard > Users > SyncPlay access).
 - A Jellyfin library named "Prive" or "Private" stays hidden by default; a per-device switch in the account menu shows it.
 - Play on the TV, Now Playing remote (transport, tracks, subtitle timing, chapters) and TV volume.
-- iPhone app (`apps/ios`): the same app in a small native shell, installed for free with SideStore. It adds
+- iPhone app (`apps/mobile`): the same app in a small native shell, installed for free with SideStore. It adds
   picture-in-picture: a button in the player floats the video while you browse or use other apps.
+- Android app (`apps/mobile`): the same shell for Android, installed once from the release and kept up to date
+  with Obtainium.
 
 TV page (`apps/tv`, Tizen 4.0):
 
@@ -119,6 +121,9 @@ and phone app, one Docker image) runs next to Jellyfin, including the relay for 
 5. TV page (the TV's built-in browser): [docs/tv/dev-setup.md](docs/tv/dev-setup.md).
 6. Optional, iPhone app with picture-in-picture (free, from a Windows PC): [docs/ios/install.md](docs/ios/install.md).
    Each release attaches `Thuisbios.ipa`, built unsigned on a GitHub macOS runner.
+7. Optional, Android app (install once, update with Obtainium): [docs/android/install.md](docs/android/install.md).
+   Each release attaches a signed `Thuisbios.apk`; the owner sets up the signing key once:
+   [docs/android/signing.md](docs/android/signing.md).
 
 Tip, several versions of a film: keep the files in one folder and name them `Title (Year) - 4K.mp4` and
 `Title (Year) - 1080p.mp4`. Jellyfin then shows one film with both versions.
@@ -140,7 +145,7 @@ node scripts/screenshots/capture.mjs   # regenerate the screenshots
 ```text
 apps/tv/       Samsung Tizen 4.0 TV page (Preact + TypeScript + Vite)
 apps/remote/   phone and desktop PWA, plus the relay (TV volume, title requests)
-apps/ios/      iPhone app: Capacitor shell that opens the hosted phone app (built in CI as .ipa)
+apps/mobile/   iPhone and Android app: Capacitor shell that opens the hosted phone app (built in CI as .ipa and .apk)
 docs/          plan and setup guides (server, remote, tv), images
 scripts/       repo tooling, mock Jellyfin and screenshots
 server/        Windows helper scripts (Pester tests), Linux compose file and update timer
@@ -155,7 +160,7 @@ squashed. `main` holds releases only, cut by [release-please](https://github.com
 (tag `vX.Y.Z`). See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 CI (`.github/workflows/ci.yml`) checks commit and branch names, Markdown, version consistency, and
-typecheck, test and build of the changed parts. `release-please.yml` handles releases and pushes the Docker image to GHCR. `clean-pr-body.yml` removes automatically added tool attribution lines from PR descriptions.
+typecheck, test and build of the changed parts. `ios.yml` and `android.yml` build the mobile apps; `release-please.yml` handles releases, pushes the Docker image to GHCR and attaches `Thuisbios.ipa` and `Thuisbios.apk`. `clean-pr-body.yml` removes automatically added tool attribution lines from PR descriptions.
 
 ## License
 

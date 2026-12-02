@@ -16,7 +16,7 @@ const versions = {
   '.release-please-manifest.json (".")': readJson('.release-please-manifest.json')['.'],
   'apps/tv/package.json': readJson('apps/tv/package.json').version,
   'apps/remote/package.json': readJson('apps/remote/package.json').version,
-  'apps/ios/package.json': readJson('apps/ios/package.json').version,
+  'apps/mobile/package.json': readJson('apps/mobile/package.json').version,
   'apps/tv/public/config.xml (widget version)': widgetVersion(read('apps/tv/public/config.xml')),
 };
 

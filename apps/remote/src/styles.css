@@ -54,8 +54,8 @@ html.scroll-locked .scroller { overflow-y: hidden; }
 
 /* Status-bar scrim: content scrolls up to the status bar and hides under the clock. Must be one solid opaque colour: iOS 26 blurs the top edge of home-screen apps unless a fixed full-width box there has a single opaque background. z-index 12 sits above sticky rows (5) but below the back button (15), player (20), sheets (40) and toast (50). */
 .shell::before { content: ''; position: fixed; top: 0; left: 0; right: 0; height: var(--safe-top); z-index: 12; background: var(--bg); }
-/* Native app: iOS does not blur the top edge here, so there is no strip; the page scrolls under the clock and battery. */
-html.native-app .shell::before { display: none; }
+/* Native iOS app: iOS does not blur the top edge here, so there is no strip; the page scrolls under the clock and battery. On Android the strip stays: the web view draws edge to edge, so the scrim keeps content from showing behind the clock (its height is the status bar inset, 0 when the shell pads the view itself). */
+html.native-app:not(.native-android) .shell::before { display: none; }
 
 /* Header (scrolls away with the page) */
 .header {
