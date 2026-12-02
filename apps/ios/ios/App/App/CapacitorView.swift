@@ -25,6 +25,10 @@ public class ThuisbiosViewController: CAPBridgeViewController {
         // The web app has its own navigation; no swipe-back gesture, no link previews.
         webView?.allowsBackForwardNavigationGestures = false
         webView?.allowsLinkPreview = false
+        // The page is a fixed full-screen layout that scrolls inside its own container. The outer
+        // scroll view must never move, bounce or inset the page, or it slides under the status bar.
+        webView?.scrollView.bounces = false
+        webView?.scrollView.contentInsetAdjustmentBehavior = .never
     }
 
     override public var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
