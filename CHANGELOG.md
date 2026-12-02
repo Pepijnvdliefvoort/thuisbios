@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.10.4](https://github.com/Pepijnvdliefvoort/thuisbios/compare/v1.10.3...v1.10.4) (2026-12-02)
+
+
+### Bug Fixes
+
+* **remote:** make the strip behind the clock fully transparent in the iPhone app ([#332](https://github.com/Pepijnvdliefvoort/thuisbios/issues/332)) ([f56aaca](https://github.com/Pepijnvdliefvoort/thuisbios/commit/f56aacaf4153c7027c50b6999ad3b5348f061c7c))
+
 ## [1.10.3](https://github.com/Pepijnvdliefvoort/thuisbios/compare/v1.10.2...v1.10.3) (2026-12-02)
 
 
