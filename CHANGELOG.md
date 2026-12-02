@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.10.2](https://github.com/Pepijnvdliefvoort/thuisbios/compare/v1.10.1...v1.10.2) (2026-12-02)
+
+
+### Bug Fixes
+
+* **ios:** bring back swipe from the edge to go back ([#321](https://github.com/Pepijnvdliefvoort/thuisbios/issues/321)) ([39b479c](https://github.com/Pepijnvdliefvoort/thuisbios/commit/39b479c6f067ef828ff344b2b55ae2ae8c1a81ec))
+* **ios:** stop iOS fading out the top of the app ([#323](https://github.com/Pepijnvdliefvoort/thuisbios/issues/323)) ([6c2087a](https://github.com/Pepijnvdliefvoort/thuisbios/commit/6c2087aa207c11b2c243ed04526817542e3f45ca))
+* **remote:** use the space at the top of the screen in the iPhone app ([#324](https://github.com/Pepijnvdliefvoort/thuisbios/issues/324)) ([40b51cd](https://github.com/Pepijnvdliefvoort/thuisbios/commit/40b51cd8d526042430d96cda536e986a2d11d079))
+
 ## [1.10.1](https://github.com/Pepijnvdliefvoort/thuisbios/compare/v1.10.0...v1.10.1) (2026-12-02)
 
 
