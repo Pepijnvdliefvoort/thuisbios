@@ -33,6 +33,29 @@ public class ThuisbiosViewController: CAPBridgeViewController {
         // scroll view must never move, bounce or inset the page, or it slides under the status bar.
         webView?.scrollView.bounces = false
         webView?.scrollView.contentInsetAdjustmentBehavior = .never
+        hideScrollEdgeEffects()
+    }
+
+    override public func viewDidLoad() {
+        super.viewDidLoad()
+        hideScrollEdgeEffects()
+    }
+
+    override public func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        hideScrollEdgeEffects()
+    }
+
+    /// iOS 26 added UIScrollView scroll edge effects, and WKWebView's scroll view applies a blur
+    /// and fade under the status bar and at the bottom. The web app paints its own opaque
+    /// status-bar strip and bottom tab bar, so the system fade only made the header look cut off
+    /// (logo and buttons clipped). Hide both effects. This runs from capacitorDidLoad, viewDidLoad
+    /// and viewWillAppear because the web view may be replaced or reconfigured before it is final.
+    private func hideScrollEdgeEffects() {
+        if #available(iOS 26.0, *) {
+            webView?.scrollView.topEdgeEffect.isHidden = true
+            webView?.scrollView.bottomEdgeEffect.isHidden = true
+        }
     }
 
     override public var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
