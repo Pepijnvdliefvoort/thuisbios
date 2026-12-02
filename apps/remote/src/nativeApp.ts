@@ -5,3 +5,12 @@ const NATIVE_APP_TOKEN = 'ThuisbiosApp';
 export function isNativeApp(ua: string = typeof navigator === 'undefined' ? '' : navigator.userAgent): boolean {
   return ua.includes(NATIVE_APP_TOKEN);
 }
+
+/** Marks the root element so CSS can tell the native app apart from the home-screen app. Never throws. */
+export function applyNativeAppClass(doc: Document = document, native: boolean = isNativeApp()): void {
+  try {
+    if (native) doc.documentElement.classList.add('native-app');
+  } catch {
+    // Styling hint only; ignore.
+  }
+}

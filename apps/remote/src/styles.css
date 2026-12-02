@@ -23,6 +23,8 @@
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 /* iOS Home Screen apps: (1) the system blur covers the status bar plus ~40pt below it, so --top-clear keeps UI out of that band; (2) the page is ~status-bar-height shorter than the screen until it is screen-tall, so html gets a min-height (capped, so it never scrolls when the inset is 0). */
 @media (display-mode: standalone) { :root { --top-clear: 40px; } html { min-height: min(100lvh, calc(100% + env(safe-area-inset-top))); } }
+/* Native app shell: it already removes the system blur, so start right below the status bar and skip the min-height hack. `html.native-app` (0,1,1) outranks `:root` (0,1,0) and `html` (0,0,1) inside the media query. */
+html.native-app { --top-clear: 0px; min-height: 0; }
 html, body { margin: 0; background: var(--bg); color: var(--fg); }
 html, body { overscroll-behavior: none; height: 100%; overflow: hidden; }
 #app { height: 100%; }

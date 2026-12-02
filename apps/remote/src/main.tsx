@@ -1,11 +1,13 @@
 import { render } from 'preact';
 import { App } from './app';
 import { applyIosGlass } from './iosGlass';
+import { applyNativeAppClass } from './nativeApp';
 import { lockDocumentScroll } from './nativeScroll';
 import { trackViewportHeight } from './viewport';
 import './styles.css';
 
 applyIosGlass();
+applyNativeAppClass();
 trackViewportHeight();
 lockDocumentScroll();
 
