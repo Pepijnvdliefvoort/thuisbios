@@ -77,5 +77,6 @@ The PC is no longer needed after this.
 
 Start a film or episode on the phone and tap the picture-in-picture button in the player bar. The
 video moves to a small window; you can browse Thuisbios or switch to other apps while it plays.
-Tap the window to go back to the player. iOS allows picture-in-picture only after a tap on the
-button, so swiping to the home screen alone does not start it.
+Tap the window to go back to the player. iOS normally allows picture-in-picture only after a tap on the
+button. The app also tries to start it automatically when you swipe to the home screen while a video
+plays, and ends it when you return; iOS may refuse this, so the button stays the reliable way.

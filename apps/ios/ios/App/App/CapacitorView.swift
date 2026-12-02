@@ -6,6 +6,12 @@ import Capacitor
 /// Capacitor already enables inline playback and autoplay; the rest is set explicitly so it
 /// does not depend on WebKit defaults. The element Fullscreen API is turned off so the web
 /// view behaves like iPhone Safari.
+///
+/// Automatic picture-in-picture: when the app is about to leave the foreground while a video is
+/// playing, the video is put into PiP; when the app becomes active again, a PiP that was started
+/// this way is ended. This runs as self-contained JavaScript, so the hosted web app needs no
+/// changes. Apple says programmatic PiP in a WKWebView needs a user gesture, so this is best
+/// effort and may be refused by iOS; the manual PiP button in the player stays as the fallback.
 public class ThuisbiosViewController: CAPBridgeViewController {
     override public func webViewConfiguration(for instanceConfiguration: InstanceConfiguration) -> WKWebViewConfiguration {
         let configuration = super.webViewConfiguration(for: instanceConfiguration)
@@ -33,6 +39,64 @@ public class ThuisbiosViewController: CAPBridgeViewController {
         // scroll view must never move, bounce or inset the page, or it slides under the status bar.
         webView?.scrollView.bounces = false
         webView?.scrollView.contentInsetAdjustmentBehavior = .never
+
+        // willResignActive (not didEnterBackground) because PiP must start before the app is
+        // backgrounded. Trade-off: it also fires when Control Center or Notification Center is
+        // pulled down, so a playing video can enter PiP then too; it is ended on return.
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(appWillResignActive),
+            name: UIApplication.willResignActiveNotification, object: nil)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(appDidBecomeActive),
+            name: UIApplication.didBecomeActiveNotification, object: nil)
+    }
+
+    deinit {
+        NotificationCenter.default.removeObserver(self)
+    }
+
+    @objc private func appWillResignActive() {
+        guard UIApplication.shared.applicationState == .active else { return }
+        let js = """
+        (function () {
+          try {
+            var v = Array.from(document.querySelectorAll('video')).find(function (v) {
+              return !v.paused && !v.ended && v.readyState >= 2;
+            });
+            if (!v) return 'no-playing-video';
+            if (typeof v.webkitSetPresentationMode !== 'function') return 'unsupported';
+            if (!(v.webkitSupportsPresentationMode && v.webkitSupportsPresentationMode('picture-in-picture'))) return 'pip-unsupported';
+            if (v.webkitPresentationMode === 'picture-in-picture') return 'already-pip';
+            try { v.autoPictureInPicture = true; } catch (e) {}
+            v.webkitSetPresentationMode('picture-in-picture');
+            window.__thuisbiosAutoPip = true;
+            return 'pip-requested';
+          } catch (e) {
+            return 'error: ' + e;
+          }
+        })();
+        """
+        webView?.evaluateJavaScript(js, completionHandler: nil)
+    }
+
+    @objc private func appDidBecomeActive() {
+        let js = """
+        (function () {
+          try {
+            if (!window.__thuisbiosAutoPip) return 'not-auto';
+            window.__thuisbiosAutoPip = false;
+            var v = Array.from(document.querySelectorAll('video')).find(function (v) {
+              return v.webkitPresentationMode === 'picture-in-picture';
+            });
+            if (!v) return 'no-pip-video';
+            v.webkitSetPresentationMode('inline');
+            return 'inline-requested';
+          } catch (e) {
+            return 'error: ' + e;
+          }
+        })();
+        """
+        webView?.evaluateJavaScript(js, completionHandler: nil)
     }
 
     override public var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }

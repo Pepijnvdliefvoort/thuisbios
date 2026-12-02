@@ -2,7 +2,8 @@
 
 A thin [Capacitor](https://capacitorjs.com) shell around the hosted phone app (`apps/remote`). It exists
 for one reason: picture-in-picture. iOS Home Screen web apps refuse it, while a `WKWebView` inside a native
-app allows it when the user taps the PiP button.
+app allows it when the user taps the PiP button. The shell also tries to start PiP automatically when
+you leave the app while a video plays (best effort; iOS may refuse without a tap).
 
 The app does not bundle `apps/remote`. On launch the start page (`www/`) asks for the address of your
 Thuisbios server once (for example `https://server.tailnet.ts.net` or `http://192.168.x.x:4174`), stores it
