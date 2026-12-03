@@ -110,7 +110,14 @@ describe('matchRememberedSubtitle', () => {
   });
   it('falls back to codec, then to the first track of the language', () => {
     expect(matchRememberedSubtitle(list, choice({ title: 'Gone', codec: 'subrip' }), 'ep2')).toBe(2);
-    expect(matchRememberedSubtitle(list, choice({ title: 'Gone', codec: 'srt' }), 'ep2')).toBe(0);
+    expect(matchRememberedSubtitle(list, choice({ title: 'Gone', codec: 'srt', index: 99 }), 'ep2')).toBe(0);
+  });
+  it('prefers the same stream index when tracks look alike', () => {
+    const twins: SubtitleTrack[] = [
+      { index: 2, label: 'a', lang: 'eng', title: '', codec: 'subrip', isDefault: false, isForced: false, burnIn: false },
+      { index: 3, label: 'b', lang: 'eng', title: '', codec: 'subrip', isDefault: false, isForced: false, burnIn: false },
+    ];
+    expect(matchRememberedSubtitle(twins, choice({ index: 3, title: '', codec: 'subrip' }), 'ep2')).toBe(1);
   });
   it('ignores empty titles when scoring', () => {
     expect(matchRememberedSubtitle(list, choice({ lang: 'NLD', title: '' }), 'ep2')).toBe(3);

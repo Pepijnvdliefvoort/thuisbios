@@ -102,7 +102,9 @@ export function matchRememberedSubtitle(list: SubtitleTrack[], choice: SubtitleC
       (title && t.title.toLowerCase() === title ? 4 : 0) +
       (t.codec === choice.codec ? 2 : 0) +
       (t.isForced === choice.forced ? 1 : 0) +
-      (t.burnIn === choice.burnIn ? 1 : 0);
+      (t.burnIn === choice.burnIn ? 1 : 0) +
+      // Looks-alike tracks: the same stream position in the file is the best guess.
+      (t.index === choice.index ? 0.5 : 0);
     if (score > bestScore) {
       best = i;
       bestScore = score;
