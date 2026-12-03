@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
   listSubtitles,
+  matchRememberedSubtitle,
   nextSubtitle,
   pickInitialSubtitle,
   subtitleButtonLabel,
+  subtitleChoice,
   subtitleVttUrl,
+  type SubtitleChoice,
+  type SubtitleTrack,
 } from './subtitles';
 import type { MediaSource } from './types';
 
@@ -23,11 +27,11 @@ describe('listSubtitles', () => {
       ]),
     );
     expect(list).toEqual([
-      { index: 2, label: 'English - SRT', lang: 'eng', isDefault: false, isForced: false, burnIn: false },
-      { index: 3, label: 'Forced', lang: '', isDefault: false, isForced: true, burnIn: false },
-      { index: 4, label: 'nld', lang: 'nld', isDefault: true, isForced: false, burnIn: false },
-      { index: 5, label: 'PGS (burned in)', lang: '', isDefault: false, isForced: false, burnIn: true },
-      { index: 6, label: 'Subtitle 5', lang: '', isDefault: false, isForced: false, burnIn: false },
+      { index: 2, label: 'English - SRT', lang: 'eng', title: '', codec: '', isDefault: false, isForced: false, burnIn: false },
+      { index: 3, label: 'Forced', lang: '', title: 'Forced', codec: '', isDefault: false, isForced: true, burnIn: false },
+      { index: 4, label: 'nld', lang: 'nld', title: '', codec: '', isDefault: true, isForced: false, burnIn: false },
+      { index: 5, label: 'PGS (burned in)', lang: '', title: '', codec: '', isDefault: false, isForced: false, burnIn: true },
+      { index: 6, label: 'Subtitle 5', lang: '', title: '', codec: '', isDefault: false, isForced: false, burnIn: false },
     ]);
   });
 
@@ -50,7 +54,7 @@ describe('subtitleVttUrl', () => {
 });
 
 describe('pickInitialSubtitle', () => {
-  const t = (isDefault: boolean, isForced: boolean, burnIn = false) => ({ index: 0, label: '', lang: '', isDefault, isForced, burnIn });
+  const t = (isDefault: boolean, isForced: boolean, burnIn = false) => ({ index: 0, label: '', lang: '', title: '', codec: '', isDefault, isForced, burnIn });
   it('prefers forced, then default, then first, else -1', () => {
     expect(pickInitialSubtitle([t(true, false), t(false, true)])).toBe(1);
     expect(pickInitialSubtitle([t(false, false), t(true, false)])).toBe(1);
@@ -65,8 +69,8 @@ describe('pickInitialSubtitle', () => {
 
 describe('cycling and label', () => {
   const list = [
-    { index: 2, label: 'English', lang: 'eng', isDefault: false, isForced: false, burnIn: false },
-    { index: 3, label: 'Dutch', lang: 'nld', isDefault: false, isForced: false, burnIn: false },
+    { index: 2, label: 'English', lang: 'eng', title: '', codec: '', isDefault: false, isForced: false, burnIn: false },
+    { index: 3, label: 'Dutch', lang: 'nld', title: '', codec: '', isDefault: false, isForced: false, burnIn: false },
   ];
   it('cycles Off -> 0 -> 1 -> Off', () => {
     expect(nextSubtitle(2, -1)).toBe(0);
@@ -76,5 +80,59 @@ describe('cycling and label', () => {
   it('labels the button', () => {
     expect(subtitleButtonLabel(list, 1)).toBe('CC: Dutch');
     expect(subtitleButtonLabel(list, -1)).toBe('CC: Off');
+  });
+});
+
+describe('matchRememberedSubtitle', () => {
+  const list: SubtitleTrack[] = [
+    { index: 2, label: 'a', lang: 'eng', title: 'Full', codec: 'ass', isDefault: true, isForced: false, burnIn: false },
+    { index: 3, label: 'b', lang: 'eng', title: 'Signs', codec: 'ass', isDefault: false, isForced: false, burnIn: false },
+    { index: 4, label: 'c', lang: 'eng', title: 'Dialogue', codec: 'subrip', isDefault: false, isForced: false, burnIn: false },
+    { index: 5, label: 'd', lang: 'nld', title: '', codec: 'subrip', isDefault: false, isForced: false, burnIn: false },
+    { index: 6, label: 'e', lang: '', title: 'Commentary', codec: 'subrip', isDefault: false, isForced: false, burnIn: false },
+    { index: 7, label: 'f', lang: '', title: '', codec: 'subrip', isDefault: false, isForced: false, burnIn: false },
+  ];
+  const choice = (over: Partial<SubtitleChoice>): SubtitleChoice => ({
+    off: false, itemId: 'ep1', index: 3, lang: 'eng', title: 'Signs', codec: 'ass', forced: false, burnIn: false, at: 1, ...over,
+  });
+  it('has no memory without a choice', () => {
+    expect(matchRememberedSubtitle(list, null, 'ep1')).toBeNull();
+  });
+  it('is off when the viewer chose Off', () => {
+    expect(matchRememberedSubtitle(list, choice({ off: true }), 'ep2')).toBe(-1);
+  });
+  it('gives the same stream back for the same item', () => {
+    expect(matchRememberedSubtitle(list, choice({ title: 'Other' }), 'ep1')).toBe(1);
+  });
+  it('matches by title in another episode, even when the index moved', () => {
+    expect(matchRememberedSubtitle(list, choice({ index: 9 }), 'ep2')).toBe(1);
+    expect(matchRememberedSubtitle(list, choice({ title: 'dialogue', codec: 'ass' }), 'ep2')).toBe(2);
+  });
+  it('falls back to codec, then to the first track of the language', () => {
+    expect(matchRememberedSubtitle(list, choice({ title: 'Gone', codec: 'subrip' }), 'ep2')).toBe(2);
+    expect(matchRememberedSubtitle(list, choice({ title: 'Gone', codec: 'srt' }), 'ep2')).toBe(0);
+  });
+  it('ignores empty titles when scoring', () => {
+    expect(matchRememberedSubtitle(list, choice({ lang: 'NLD', title: '' }), 'ep2')).toBe(3);
+  });
+  it('has no memory when the language is not there', () => {
+    expect(matchRememberedSubtitle(list, choice({ lang: 'fre' }), 'ep2')).toBeNull();
+  });
+  it('matches a track without language by title, then by index', () => {
+    expect(matchRememberedSubtitle(list, choice({ lang: '', title: 'commentary', index: 1 }), 'ep2')).toBe(4);
+    expect(matchRememberedSubtitle(list, choice({ lang: '', title: '', index: 7 }), 'ep2')).toBe(5);
+    expect(matchRememberedSubtitle(list, choice({ lang: '', title: 'Nope', index: 99 }), 'ep2')).toBeNull();
+  });
+});
+
+describe('subtitleChoice', () => {
+  const list: SubtitleTrack[] = [
+    { index: 3, label: 'b', lang: 'eng', title: 'Signs', codec: 'ass', isDefault: false, isForced: true, burnIn: false },
+  ];
+  it('describes the chosen track or Off', () => {
+    expect(subtitleChoice(list, 0, 'ep1', 5)).toEqual({
+      off: false, itemId: 'ep1', index: 3, lang: 'eng', title: 'Signs', codec: 'ass', forced: true, burnIn: false, at: 5,
+    });
+    expect(subtitleChoice(list, -1, 'ep1', 5)).toMatchObject({ off: true, itemId: 'ep1', at: 5 });
   });
 });
