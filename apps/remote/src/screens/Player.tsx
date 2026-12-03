@@ -15,7 +15,7 @@ import { enterPip, exitPip, isInPip, onPipChange, PIP_PENDING, pipSupported } fr
 import { getPlayerVideo, releasePlayerVideo } from '../playerVideo';
 import { playerKeyAction, stepVolume } from '../playerKeys';
 import { tapSide, type TapSide } from '../tapSide';
-import { getDeviceId, loadAudioLang, saveLocalProgress, loadPlayerVolume, loadSubtitleLang, loadSubtitleOffset, saveAudioLang, savePlayerVolume, saveSubtitleLang } from '../storage';
+import { getDeviceId, loadAudioLang, saveLocalProgress, loadPlayerVolume, loadSubtitleChoice, loadSubtitleLang, loadSubtitleOffset, saveAudioLang, savePlayerVolume, saveSubtitleChoice, saveSubtitleLang, subtitleChoiceKey } from '../storage';
 import { episodeLabel, secondsToTicks, ticksToSeconds } from '../jellyfin/format';
 import { maxBitrateFor, measureBitrate } from '../jellyfin/bitrate';
 import { buildPhoneProfile, shouldRetrySafe } from '../jellyfin/phoneProfile';
@@ -24,7 +24,7 @@ import { nextArmedAt, nextEpisodeCard, planNextEpisode, shouldMarkPlayedOnSkip, 
 import { mpegTsShift } from '../jellyfin/hlsTimeline';
 import { activeIntro, type MediaSegment } from '../jellyfin/segments';
 import { createThrottle, resolveStreamUrl, selectPlayMethod, videoCopyAllowed, type PlaySelection } from '../jellyfin/playback';
-import { activeCueText, listSubtitles, parseVtt, pickInitialSubtitle, subtitleVttUrl, type Cue } from '../jellyfin/subtitles';
+import { activeCueText, listSubtitles, matchRememberedSubtitle, parseVtt, pickInitialSubtitle, subtitleChoice, subtitleVttUrl, type Cue, type SubtitleTrack } from '../jellyfin/subtitles';
 import type { BaseItem, MediaSource, PlaybackReport } from '../jellyfin/types';
 import { pickAutoVersion, pickVersionForLevel, versionLevels } from '../jellyfin/versions';
 import { COARSE_QUERY, isDesktop, useFinePointer } from '../useDesktop';
@@ -63,6 +63,12 @@ function browserPlaysHlsNatively(): boolean {
 }
 /** Controls fade out this long after the last touch while playing. */
 const HIDE_MS = 3000;
+
+/** The track to show first: the one chosen earlier for this series or film, else the language and server defaults. */
+function initialSubtitle(subs: SubtitleTrack[], item: BaseItem, defaultIndex?: number): number {
+  const remembered = matchRememberedSubtitle(subs, loadSubtitleChoice(subtitleChoiceKey(item)), item.Id);
+  return remembered !== null ? remembered : pickInitialSubtitle(subs, loadSubtitleLang(), defaultIndex);
+}
 /** Mouse: a second click within this time is a double click (fullscreen) and not a play / pause. */
 const DOUBLE_CLICK_MS = 220;
 /** Phone: a second tap within this time on the same side skips instead of toggling the controls. */
@@ -484,6 +490,8 @@ export function Player({
     // '' remembers "off". A track without a language cannot be matched later, so it is not remembered.
     if (index < 0) saveSubtitleLang('');
     else if (tracks[index] && tracks[index].lang) saveSubtitleLang(tracks[index].lang);
+    // The exact track is remembered for the whole series (or this film), so the next episode gets the same one.
+    if (index < 0 || tracks[index]) saveSubtitleChoice(subtitleChoiceKey(item), subtitleChoice(tracks, index, item.Id, Date.now()));
   };
 
   // Controls: shown by a tap, hidden again 3 s after the last touch while playing.
@@ -764,7 +772,7 @@ export function Player({
           picked.current = true;
           const want = audioSel === null ? pickInitialAudio(audio, loadAudioLang()) : null;
           const subs = listSubtitles(source);
-          const sel = pickInitialSubtitle(subs, loadSubtitleLang(), source.DefaultSubtitleStreamIndex);
+          const sel = initialSubtitle(subs, item, source.DefaultSubtitleStreamIndex);
           setSubSel(sel);
           const burn = sel >= 0 && subs[sel].burnIn ? subs[sel].index : null;
           const copyNow = videoCopyAllowed({ nativeHls: browserPlaysHlsNatively(), textSubtitleOn: sel >= 0 && !subs[sel].burnIn });
@@ -825,7 +833,7 @@ export function Player({
     if (!isLocal || !assets.ready) return;
     const text = assets.tracks;
     const def = text.filter((t) => t.isDefault)[0];
-    setSubSel(pickInitialSubtitle(text, loadSubtitleLang(), def ? def.index : undefined));
+    setSubSel(initialSubtitle(text, item, def ? def.index : undefined));
     setProbe(false);
     const key = playlistKey(item.Id);
     setLoaded({
