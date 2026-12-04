@@ -29,6 +29,8 @@ export interface SubtitleInfo {
   index: number;
   label: string;
   lang: string;
+  title?: string;
+  codec?: string;
   isDefault: boolean;
   isForced: boolean;
 }
@@ -332,7 +334,7 @@ export class DownloadEngine {
         const res = await this.d.fetchFn(subtitleVttUrl(client.serverUrl, id, source.Id, track.index, session.token), { signal });
         if (!res.ok) continue;
         await store.put(subtitleKey(id, track.index), await res.text(), 'text/vtt');
-        subtitles.push({ index: track.index, label: track.label, lang: track.lang, isDefault: track.isDefault, isForced: track.isForced });
+        subtitles.push({ index: track.index, label: track.label, lang: track.lang, title: track.title, codec: track.codec, isDefault: track.isDefault, isForced: track.isForced });
       } catch (e) {
         this.throwIfAborted(signal);
       }

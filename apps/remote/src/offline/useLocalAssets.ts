@@ -56,7 +56,7 @@ export function useLocalAssets(itemId: string | null): LocalAssets {
           const file = await store.get(subtitleKey(itemId, s.index));
           if (!file) continue;
           vtt[s.index] = await file.text();
-          tracks.push({ index: s.index, label: s.label, lang: s.lang, isDefault: s.isDefault, isForced: s.isForced, burnIn: false });
+          tracks.push({ index: s.index, label: s.label, lang: s.lang, title: s.title || '', codec: s.codec || '', isDefault: s.isDefault, isForced: s.isForced, burnIn: false });
         } catch (e) {
           // This track is left out; the video still plays.
         }

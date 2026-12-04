@@ -2,6 +2,7 @@ import { createDeviceId } from './jellyfin/auth';
 import { parsePrivateSet, serializePrivateSet, type PrivateSet } from './jellyfin/privateLibrary';
 import { parseView, type LibraryType, type LibraryView } from './jellyfin/libraryQuery';
 import type { Session } from './jellyfin/types';
+import type { SubtitleChoice } from './jellyfin/subtitles';
 import { DEFAULT_QUALITY, isQuality, type DownloadQuality } from './offline/downloadQuality';
 import { parseProgressMap, type LocalProgress } from './offline/localProgress';
 import { parseQueue, serializeQueue, type PendingProgress } from './offline/progressQueue';
@@ -100,6 +101,61 @@ const SUB_LANG_KEY = 'thuisbios.remote.subtitleLang';
 /** The subtitle language last picked in the player ('' = off, null = never chosen). */
 export const loadSubtitleLang = (): string | null => read(SUB_LANG_KEY);
 export const saveSubtitleLang = (lang: string): void => write(SUB_LANG_KEY, lang);
+
+const SUB_CHOICE_PREFIX = 'thuisbios.remote.subChoice.';
+const SUB_CHOICE_MAX = 200;
+const SUB_CHOICE_MAX_AGE_MS = 365 * 24 * 3600 * 1000;
+
+/** The key a subtitle choice is kept under: the series for an episode, else the item itself. */
+export const subtitleChoiceKey = (item: { Id: string; Type?: string; SeriesId?: string }): string =>
+  item.Type === 'Episode' && item.SeriesId ? item.SeriesId : item.Id;
+
+/** Reads a stored choice; null when missing or damaged. */
+export function parseSubtitleChoice(raw: string | null): SubtitleChoice | null {
+  if (!raw) return null;
+  try {
+    const c = JSON.parse(raw) as Partial<SubtitleChoice> | null;
+    if (!c || typeof c !== 'object' || typeof c.off !== 'boolean' || typeof c.itemId !== 'string') return null;
+    return {
+      off: c.off,
+      itemId: c.itemId,
+      index: typeof c.index === 'number' ? c.index : -1,
+      lang: typeof c.lang === 'string' ? c.lang : '',
+      title: typeof c.title === 'string' ? c.title : '',
+      codec: typeof c.codec === 'string' ? c.codec : '',
+      forced: !!c.forced,
+      burnIn: !!c.burnIn,
+      at: typeof c.at === 'number' ? c.at : 0,
+    };
+  } catch (e) {
+    return null;
+  }
+}
+
+/** The subtitle track (or Off) last chosen for this series or item; null when none was. */
+export const loadSubtitleChoice = (key: string): SubtitleChoice | null => parseSubtitleChoice(read(SUB_CHOICE_PREFIX + key));
+
+/** Remembers a choice. Choices older than a year go, and at most 200 are kept (the oldest go first). */
+export function saveSubtitleChoice(key: string, choice: SubtitleChoice): void {
+  write(SUB_CHOICE_PREFIX + key, JSON.stringify(choice));
+  try {
+    const kept: { key: string; at: number }[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.indexOf(SUB_CHOICE_PREFIX) === 0) {
+        const c = parseSubtitleChoice(localStorage.getItem(k));
+        kept.push({ key: k, at: c ? c.at : 0 });
+      }
+    }
+    kept.sort((a, b) => b.at - a.at);
+    const cutoff = choice.at - SUB_CHOICE_MAX_AGE_MS;
+    kept.forEach((e, n) => {
+      if (n >= SUB_CHOICE_MAX || e.at < cutoff) write(e.key, null);
+    });
+  } catch (e) {
+    // Storage unavailable: nothing to tidy.
+  }
+}
 
 const AUDIO_LANG_KEY = 'thuisbios.remote.audioLang';
 
