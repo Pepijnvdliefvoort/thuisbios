@@ -2,9 +2,9 @@ name: iOS app
 
 # Builds the unsigned iOS app (apps/mobile, ios/ project) as Thuisbios.ipa on a macOS runner.
 # SideStore or AltStore signs it on the phone with a free Apple ID (docs/ios/install.md).
-# - pull requests that touch the iOS app: build only, the .ipa is kept as a workflow artifact
+# - pull requests that touch the iOS app: test build only, no artifact
 # - a release (called from release-please.yml): the .ipa is attached to the GitHub release
-# - by hand (Actions > iOS app > Run workflow): build, artifact only
+# - by hand (Actions > iOS app > Run workflow): build, artifact kept
 
 on:
   pull_request:
@@ -47,6 +47,7 @@ jobs:
           BUILD_NUMBER: ${{ github.run_number }}
         run: bash apps/mobile/scripts/build-ipa.sh
       - uses: actions/upload-artifact@v4
+        if: ${{ github.event_name != 'pull_request' }}
         with:
           name: Thuisbios-ipa
           path: apps/mobile/build/Thuisbios.ipa

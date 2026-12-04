@@ -2,11 +2,11 @@ name: Android app
 
 # Builds the Android app (apps/mobile/android) as Thuisbios.apk on an Ubuntu runner.
 # Users install it once and update it with Obtainium (docs/android/install.md).
-# - pull requests that touch the Android app: build only, a debug .apk is kept as a workflow artifact
+# - pull requests that touch the Android app: a quick debug test build only, no signing key, no artifact
 # - a release (called from release-please.yml): a SIGNED .apk is attached to the GitHub release.
 #   The keystore is required there: Android only accepts an update signed with the same key as the
 #   installed app, so a debug or unsigned .apk must never reach a release (docs/android/signing.md)
-# - by hand (Actions > Android app > Run workflow): build, artifact only (signed when the secrets exist)
+# - by hand (Actions > Android app > Run workflow): build, artifact kept (signed when the secrets exist)
 
 on:
   pull_request:
@@ -35,9 +35,10 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-    # Secrets cannot be tested in `if:`, so the keystore is exposed as a flag (empty on pull requests from forks).
+    # Secrets cannot be tested in `if:`, so the keystore is exposed as a flag. It is always false on pull requests:
+    # they never get the signing key (forks lack it anyway) and always build a debug .apk.
     env:
-      HAS_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+      HAS_KEYSTORE: ${{ github.event_name != 'pull_request' && secrets.ANDROID_KEYSTORE_BASE64 != '' }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -81,6 +82,7 @@ jobs:
       - name: Build .apk
         run: bash apps/mobile/scripts/build-apk.sh
       - uses: actions/upload-artifact@v4
+        if: ${{ github.event_name != 'pull_request' }}
         with:
           name: Thuisbios-apk
           path: apps/mobile/build/Thuisbios.apk
