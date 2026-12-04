@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.11.0](https://github.com/Pepijnvdliefvoort/thuisbios/compare/v1.10.4...v1.11.0) (2026-12-04)
+
+
+### Features
+
+* **mobile:** add Android app with signed .apk on every release ([#336](https://github.com/Pepijnvdliefvoort/thuisbios/issues/336)) ([eddc1ac](https://github.com/Pepijnvdliefvoort/thuisbios/commit/eddc1acd76347250d8ead8692111e5e0f49605a5))
+* remember chosen subtitle track per series ([#337](https://github.com/Pepijnvdliefvoort/thuisbios/issues/337)) ([7c42b95](https://github.com/Pepijnvdliefvoort/thuisbios/commit/7c42b958028d1f5a32e570fe74c0324e86608f4d))
+
 ## [1.10.4](https://github.com/Pepijnvdliefvoort/thuisbios/compare/v1.10.3...v1.10.4) (2026-12-02)
 
 

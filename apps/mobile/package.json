@@ -1,6 +1,6 @@
 {
   "name": "@thuisbios/mobile",
-  "version": "1.10.4",
+  "version": "1.11.0",
   "private": true,
   "type": "module",
   "description": "Thuisbios mobile app (iOS and Android): a thin Capacitor shell around the hosted phone app",
