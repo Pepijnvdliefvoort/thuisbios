@@ -86,7 +86,7 @@ jobs:
                 Dockerfile|.dockerignore|server/linux/*|.github/workflows/release-please.yml) docker=true ;;
               esac
               case "$f" in
-                .github/scripts/*.mjs|.github/workflows/clean-pr-body.yml) scripts=true ;;
+                .github/scripts/*.mjs|.github/workflows/clean-pr-body.yml|.claude/hooks/*) scripts=true ;;
               esac
               case "$f" in
                 *.md|.markdownlint-cli2.jsonc) markdown=true ;;
@@ -188,7 +188,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - run: node --test .github/scripts/*.test.mjs
+      - run: node --test .github/scripts/*.test.mjs .claude/hooks/*.test.mjs
 
   tv:
     needs: changes

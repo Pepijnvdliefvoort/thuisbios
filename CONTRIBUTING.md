@@ -16,6 +16,7 @@ Commitlint checks all commits in a PR and the PR title. Squash merges use the PR
 
 - Fill in the PR template (summary, how, checklist).
 - Check that the README is still up to date.
+- No AI attribution (Co-Authored-By, session trailers, "generated with" lines) in commits or PR text. Commitlint rejects it.
 - CI (commitlint, markdownlint, version check) must be green.
 
 ## Releases
@@ -42,7 +43,7 @@ Remove the secret to go back to merging by hand.
 
 ## Docker
 
-Docker image builds (GHCR) will be added with the first containerized service.
+Release builds push the Docker image to GHCR, see `.github/workflows/release-please.yml`.
 
 ## Local checks
 
