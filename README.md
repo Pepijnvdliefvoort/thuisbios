@@ -160,7 +160,7 @@ squashed. `main` holds releases only, cut by [release-please](https://github.com
 (tag `vX.Y.Z`). See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 CI (`.github/workflows/ci.yml`) checks commit and branch names, Markdown, version consistency, and
-typecheck, test and build of the changed parts. `ios.yml` and `android.yml` build the mobile apps; `release-please.yml` handles releases, pushes the Docker image to GHCR and attaches `Thuisbios.ipa` and `Thuisbios.apk`. `clean-pr-body.yml` removes automatically added tool attribution lines from PR descriptions.
+typecheck, test and build of the changed parts, and tests the PR-description cleaner script. `ios.yml` and `android.yml` build the mobile apps; `release-please.yml` handles releases, pushes the Docker image to GHCR and attaches `Thuisbios.ipa` and `Thuisbios.apk`. `clean-pr-body.yml` removes automatically added tool attribution lines from PR descriptions.
 
 ## License
 

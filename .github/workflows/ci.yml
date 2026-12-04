@@ -25,6 +25,7 @@ jobs:
       markdown: ${{ steps.filter.outputs.markdown }}
       versions: ${{ steps.filter.outputs.versions }}
       docker: ${{ steps.filter.outputs.docker }}
+      scripts: ${{ steps.filter.outputs.scripts }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -45,7 +46,8 @@ jobs:
           markdown=false
           versions=false
           docker=false
-          all() { tv=true; remote=true; powershell=true; markdown=true; versions=true; docker=true; }
+          scripts=false
+          all() { tv=true; remote=true; powershell=true; markdown=true; versions=true; docker=true; scripts=true; }
 
           if [ "$EVENT_NAME" = "pull_request" ]; then
             BASE="$PR_BASE"
@@ -84,6 +86,9 @@ jobs:
                 Dockerfile|.dockerignore|server/linux/*|.github/workflows/release-please.yml) docker=true ;;
               esac
               case "$f" in
+                .github/scripts/*.mjs|.github/workflows/clean-pr-body.yml) scripts=true ;;
+              esac
+              case "$f" in
                 *.md|.markdownlint-cli2.jsonc) markdown=true ;;
               esac
               case "$f" in
@@ -99,6 +104,7 @@ jobs:
           echo "markdown=$markdown"
           echo "versions=$versions"
           echo "docker=$docker"
+          echo "scripts=$scripts"
           {
             echo "tv=$tv"
             echo "remote=$remote"
@@ -106,6 +112,7 @@ jobs:
             echo "markdown=$markdown"
             echo "versions=$versions"
             echo "docker=$docker"
+            echo "scripts=$scripts"
           } >> "$GITHUB_OUTPUT"
 
   commitlint:
@@ -171,6 +178,17 @@ jobs:
         with:
           node-version: 22
       - run: node scripts/check-versions.mjs
+
+  scripts:
+    needs: changes
+    if: needs.changes.outputs.scripts == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: node --test .github/scripts/*.test.mjs
 
   tv:
     needs: changes
