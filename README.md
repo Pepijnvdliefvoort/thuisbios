@@ -150,7 +150,13 @@ docs/          plan and setup guides (server, remote, tv), images
 scripts/       repo tooling, mock Jellyfin and screenshots
 server/        Windows helper scripts (Pester tests), Linux compose file and update timer
 Dockerfile     one image with the TV page and phone app
+.claude/       Claude Code setup: agents, skills and hooks
 ```
+
+### Working with Claude Code
+
+[CLAUDE.md](CLAUDE.md) holds the rules for AI sessions. The `.claude/` folder has the `implementer` and
+`reviewer` agents, skills for features, releases and screenshots, and hooks (git identity, no AI attribution).
 
 ## Contributing
 
@@ -159,7 +165,7 @@ Branch off `develop` (`feat/...`, `fix/...`, `docs/...`), use
 squashed. `main` holds releases only, cut by [release-please](https://github.com/googleapis/release-please)
 (tag `vX.Y.Z`). See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-CI (`.github/workflows/ci.yml`) checks commit and branch names, Markdown, version consistency, and
+CI (`.github/workflows/ci.yml`) checks commit and branch names (commitlint also rejects AI attribution trailers), Markdown, version consistency, and
 typecheck, test and build of the changed parts, and tests the PR-description cleaner script. `ios.yml` and `android.yml` build the mobile apps; `release-please.yml` handles releases, pushes the Docker image to GHCR and attaches `Thuisbios.ipa` and `Thuisbios.apk`. `clean-pr-body.yml` removes automatically added tool attribution lines from PR descriptions.
 
 ## License

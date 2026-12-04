@@ -1,5 +1,8 @@
 # Thuisbios plan (v1, proof of concept)
 
+> This is the original 2026-10 plan, kept for history. The current state is in [README.md](../README.md)
+> and [CLAUDE.md](../CLAUDE.md): the server now runs on Linux with Docker, and the phone app is the main app.
+
 Status: v1.1, updated with Pepijn's answers, 2026-10-19. No code yet.
 
 ## 0. Decisions (confirmed 2026-10-19)
