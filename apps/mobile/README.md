@@ -39,7 +39,8 @@ the web app uses to detect the native app.
 CI (`.github/workflows/ios.yml`) builds on a macOS runner with `bash apps/mobile/scripts/build-ipa.sh`, which runs
 `cap sync ios`, `xcodebuild` without code signing and zips the result to `apps/mobile/build/Thuisbios.ipa`.
 The `.ipa` is unsigned: install it with SideStore or AltStore, which sign it with a free Apple ID
-([docs/ios/install.md](../../docs/ios/install.md)).
+([docs/ios/install.md](../../docs/ios/install.md)). On pull requests CI only checks that the app builds and keeps no
+`.ipa`; the `.ipa` is kept for runs by hand and attached to releases.
 
 Locally on a Mac: `npm ci`, then `npm run sync -w apps/mobile` and open `apps/mobile/ios/App/App.xcodeproj` in Xcode.
 
@@ -47,9 +48,10 @@ Locally on a Mac: `npm ci`, then `npm run sync -w apps/mobile` and open `apps/mo
 
 CI (`.github/workflows/android.yml`) builds on Ubuntu with JDK 21 and `bash apps/mobile/scripts/build-apk.sh`, which
 runs `cap sync android` and Gradle, and copies the result to `apps/mobile/build/Thuisbios.apk`. With the keystore
-environment variables set it builds a signed release; without them (pull requests, forks) a debug build. Releases
-always need the signing secrets ([docs/android/signing.md](../../docs/android/signing.md)); users install and update
-with Obtainium ([docs/android/install.md](../../docs/android/install.md)).
+environment variables set it builds a signed release; without them a debug build.
+Pull requests never get the signing key: they always build a debug `.apk` and keep no artifact. Releases always need
+the signing secrets ([docs/android/signing.md](../../docs/android/signing.md)); users install and update with
+Obtainium ([docs/android/install.md](../../docs/android/install.md)).
 
 Locally: JDK 21 and the Android SDK (platform 37), `npm ci`, then `bash apps/mobile/scripts/build-apk.sh`.
 

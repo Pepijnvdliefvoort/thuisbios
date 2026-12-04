@@ -53,7 +53,8 @@ drives. GitHub secrets cannot be read back, so this backup is the only way to ge
 - `.github/workflows/android.yml` decodes `ANDROID_KEYSTORE_BASE64` to a temporary file and passes the
   other three secrets to Gradle (`apps/mobile/android/app/build.gradle`, signing config `release`).
 - On a release the workflow **fails** when the secrets are missing, so an unsigned or debug `.apk` never
-  reaches a release. Pull requests and forks without secrets still build a debug `.apk` as a workflow artifact.
+  reaches a release. Pull requests never get the signing key; they only build a debug `.apk` as a check,
+  without keeping it.
 - To build a signed `.apk` locally, set `ANDROID_KEYSTORE_FILE`, `ANDROID_KEYSTORE_PASSWORD`,
   `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`, then run `bash apps/mobile/scripts/build-apk.sh`.
 
