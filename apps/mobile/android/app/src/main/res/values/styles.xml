@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Base application theme. -->
+    <style name="AppTheme" parent="Theme.AppCompat.NoActionBar">
+        <item name="colorPrimary">@color/thuisbios_background</item>
+        <item name="colorPrimaryDark">@color/thuisbios_background</item>
+        <item name="colorAccent">#5EEAD4</item>
+        <item name="android:windowBackground">@color/thuisbios_background</item>
+    </style>
+
+    <!-- The app is always dark: the window (and the strips behind the status and navigation bars) use the brand navy. -->
+    <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.NoActionBar">
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
+        <item name="android:windowBackground">@color/thuisbios_background</item>
+        <item name="android:background">@null</item>
+    </style>
+
+    <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/thuisbios_background</item>
+        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
+        <item name="android:background">@color/thuisbios_background</item>
+    </style>
+</resources>

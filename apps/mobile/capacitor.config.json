@@ -4,12 +4,25 @@
   "webDir": "www",
   "backgroundColor": "#07101a",
   "server": {
-    "allowNavigation": ["*"]
+    "allowNavigation": [
+      "*"
+    ],
+    "cleartext": true
   },
   "ios": {
     "contentInset": "never",
     "appendUserAgent": "ThuisbiosApp",
     "allowsLinkPreview": false,
     "scrollEnabled": false
+  },
+  "android": {
+    "appendUserAgent": "ThuisbiosApp",
+    "allowMixedContent": true,
+    "backgroundColor": "#07101a"
+  },
+  "plugins": {
+    "SystemBars": {
+      "style": "DARK"
+    }
   }
 }

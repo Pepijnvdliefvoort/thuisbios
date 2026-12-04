@@ -71,7 +71,7 @@ Phone and desktop app (`apps/remote`):
 - Details with cast and crew, seasons and episodes, watched marks, and title requests (with a notice on Home when a requested title arrives).
 - The details page of a film or episode shows its quality (resolution, HDR / Dolby Vision, 5.1 / Atmos), so you can see it without starting playback; episode lists show each episode's resolution.
 - My list: save movies and series for later from Details; they show as a row on Home (stored as Jellyfin favorites). The TV details page has the same button.
-- Own player: resume, audio tracks, subtitles with timing, quality (on Auto, a 4K film that the server has to convert plays at 1080p), skip intro, next episode, scrub previews, chapter markers and list.
+- Own player: resume, audio tracks, subtitles with timing (the chosen subtitle track is remembered per series, or per film), quality (on Auto, a 4K film that the server has to convert plays at 1080p), skip intro, next episode, scrub previews, chapter markers and list.
 - Portrait playback on the phone: a rotate button in the player switches between landscape and portrait. In portrait the video sits at the top with the title, a short description and all controls below it.
 - Films with several versions (for example 4K and 1080p) play the 1080p one on a phone and the best one on a computer, switchable in the quality menu.
 - Lock-screen and notification controls when playing on the phone: play/pause, 10 s skip, previous/next episode, title and artwork.
@@ -82,13 +82,15 @@ Phone and desktop app (`apps/remote`):
   (Dashboard > Users > SyncPlay access).
 - A Jellyfin library named "Prive" or "Private" stays hidden by default; a per-device switch in the account menu shows it.
 - Play on the TV, Now Playing remote (transport, tracks, subtitle timing, chapters) and TV volume.
-- iPhone app (`apps/ios`): the same app in a small native shell, installed for free with SideStore. It adds
+- iPhone app (`apps/mobile`): the same app in a small native shell, installed for free with SideStore. It adds
   picture-in-picture: a button in the player floats the video while you browse or use other apps.
+- Android app (`apps/mobile`): the same shell for Android, installed once from the release and kept up to date
+  with Obtainium.
 
 TV page (`apps/tv`, Tizen 4.0):
 
 - Connects with a Quick Connect code and QR, shows a screensaver, and plays on command of the phone.
-- Full-screen HTML5 player with subtitles, skip intro, next episode and chapter markers.
+- Full-screen HTML5 player with subtitles (the chosen track is remembered per series, or per film), skip intro, next episode and chapter markers.
 
 ## Roadmap
 
@@ -119,6 +121,9 @@ and phone app, one Docker image) runs next to Jellyfin, including the relay for 
 5. TV page (the TV's built-in browser): [docs/tv/dev-setup.md](docs/tv/dev-setup.md).
 6. Optional, iPhone app with picture-in-picture (free, from a Windows PC): [docs/ios/install.md](docs/ios/install.md).
    Each release attaches `Thuisbios.ipa`, built unsigned on a GitHub macOS runner.
+7. Optional, Android app (install once, update with Obtainium): [docs/android/install.md](docs/android/install.md).
+   Each release attaches a signed `Thuisbios.apk`; the owner sets up the signing key once:
+   [docs/android/signing.md](docs/android/signing.md).
 
 Tip, several versions of a film: keep the files in one folder and name them `Title (Year) - 4K.mp4` and
 `Title (Year) - 1080p.mp4`. Jellyfin then shows one film with both versions.
@@ -140,12 +145,18 @@ node scripts/screenshots/capture.mjs   # regenerate the screenshots
 ```text
 apps/tv/       Samsung Tizen 4.0 TV page (Preact + TypeScript + Vite)
 apps/remote/   phone and desktop PWA, plus the relay (TV volume, title requests)
-apps/ios/      iPhone app: Capacitor shell that opens the hosted phone app (built in CI as .ipa)
+apps/mobile/   iPhone and Android app: Capacitor shell that opens the hosted phone app (built in CI as .ipa and .apk)
 docs/          plan and setup guides (server, remote, tv), images
 scripts/       repo tooling, mock Jellyfin and screenshots
 server/        Windows helper scripts (Pester tests), Linux compose file and update timer
 Dockerfile     one image with the TV page and phone app
+.claude/       Claude Code setup: agents, skills and hooks
 ```
+
+### Working with Claude Code
+
+[CLAUDE.md](CLAUDE.md) holds the rules for AI sessions. The `.claude/` folder has the `implementer` and
+`reviewer` agents, skills for features, releases and screenshots, and hooks (git identity, no AI attribution).
 
 ## Contributing
 
@@ -154,8 +165,8 @@ Branch off `develop` (`feat/...`, `fix/...`, `docs/...`), use
 squashed. `main` holds releases only, cut by [release-please](https://github.com/googleapis/release-please)
 (tag `vX.Y.Z`). See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-CI (`.github/workflows/ci.yml`) checks commit and branch names, Markdown, version consistency, and
-typecheck, test and build of the changed parts. `release-please.yml` handles releases and pushes the Docker image to GHCR. `clean-pr-body.yml` removes automatically added tool attribution lines from PR descriptions.
+CI (`.github/workflows/ci.yml`) checks commit and branch names (commitlint also rejects AI attribution trailers), Markdown, version consistency, and
+typecheck, test and build of the changed parts, and tests the PR-description cleaner script. `ios.yml` and `android.yml` build the mobile apps: on PRs that touch `apps/mobile` only a quick unsigned test build that keeps nothing, on a release the `.ipa` and the signed `.apk`; `release-please.yml` handles releases, pushes the Docker image to GHCR and attaches `Thuisbios.ipa` and `Thuisbios.apk`. `clean-pr-body.yml` removes automatically added tool attribution lines from PR descriptions.
 
 ## License
 

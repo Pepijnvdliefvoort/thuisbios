@@ -1,0 +1,60 @@
+# Thuisbios mobile app (iOS and Android)
+
+A thin [Capacitor](https://capacitorjs.com) shell around the hosted phone app (`apps/remote`), for iPhone
+and Android. On iOS it exists for picture-in-picture: Home Screen web apps refuse it, while a `WKWebView`
+inside a native app allows it when the user taps the PiP button. On Android it gives a full-screen app
+that updates through Obtainium; there is no PiP button there.
+
+The app does not bundle `apps/remote`. On launch the start page (`www/`) asks for the address of your
+Thuisbios server once (for example `https://server.tailnet.ts.net` or `http://192.168.x.x:4174`), stores it
+and then navigates the web view to it, so the app updates together with the server and the same-origin relay
+keeps working. Open `index.html?change` to show the address form again.
+
+The web view user agent carries the marker `ThuisbiosApp` (set per platform in `capacitor.config.json`), which
+the web app uses to detect the native app.
+
+## Layout
+
+- `capacitor.config.json`: app id `nl.thuisbios.app`, user agent marker, `allowNavigation: ["*"]`
+  (Capacitor matches hosts by pattern and `*` is the only pattern that allows every host, needed for
+  Tailscale names and LAN IPs). Android also allows mixed content (the start page is `https://localhost`
+  and may fetch a plain `http://` server) and cleartext traffic, and sets the SystemBars style to light icons.
+- `www/`: the start page (plain ES modules, no build step) and its URL-normalising helper.
+- `ios/`: the Xcode project (Swift Package Manager, no CocoaPods). `ios/App/App/CapacitorView.swift` holds the
+  view controller that enables inline playback and PiP; `AppDelegate.swift` sets the playback audio category.
+  `cap sync` regenerates `ios/App/App/public`, `capacitor.config.json` and `config.xml`; these are git-ignored.
+- `android/`: the Gradle project. `MainActivity.java` turns off the media gesture requirement (autoplay of the next
+  episode) and shows fullscreen video (Capacitor's default client cancels fullscreen requests). `app/build.gradle`
+  derives `versionName` from `package.json` and `versionCode` as `major * 10000 + minor * 100 + patch`, and signs
+  the release build from the `ANDROID_KEYSTORE_*` environment variables. `cap sync` regenerates
+  `app/src/main/assets/*`, `res/xml/config.xml` and `capacitor-cordova-android-plugins`; these are git-ignored.
+- `scripts/make-icon.mjs`: renders the 1024 px iOS app icon from the brand icon (`npm run icons -w apps/mobile`).
+  `scripts/make-android-icons.mjs` renders the Android launcher icons (mipmap) the same way.
+- `scripts/build-ipa.sh`: unsigned `.ipa` build for CI. `scripts/build-apk.sh`: `.apk` build for CI.
+
+## Build
+
+### iOS
+
+CI (`.github/workflows/ios.yml`) builds on a macOS runner with `bash apps/mobile/scripts/build-ipa.sh`, which runs
+`cap sync ios`, `xcodebuild` without code signing and zips the result to `apps/mobile/build/Thuisbios.ipa`.
+The `.ipa` is unsigned: install it with SideStore or AltStore, which sign it with a free Apple ID
+([docs/ios/install.md](../../docs/ios/install.md)). On pull requests CI only checks that the app builds and keeps no
+`.ipa`; the `.ipa` is kept for runs by hand and attached to releases.
+
+Locally on a Mac: `npm ci`, then `npm run sync -w apps/mobile` and open `apps/mobile/ios/App/App.xcodeproj` in Xcode.
+
+### Android
+
+CI (`.github/workflows/android.yml`) builds on Ubuntu with JDK 21 and `bash apps/mobile/scripts/build-apk.sh`, which
+runs `cap sync android` and Gradle, and copies the result to `apps/mobile/build/Thuisbios.apk`. With the keystore
+environment variables set it builds a signed release; without them a debug build.
+Pull requests never get the signing key: they always build a debug `.apk` and keep no artifact. Releases always need
+the signing secrets ([docs/android/signing.md](../../docs/android/signing.md)); users install and update with
+Obtainium ([docs/android/install.md](../../docs/android/install.md)).
+
+Locally: JDK 21 and the Android SDK (platform 37), `npm ci`, then `bash apps/mobile/scripts/build-apk.sh`.
+
+The Capacitor CLI needs Node 24 or newer.
+
+Tests: `npm test -w apps/mobile`.

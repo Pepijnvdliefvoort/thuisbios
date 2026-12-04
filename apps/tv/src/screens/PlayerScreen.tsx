@@ -12,14 +12,16 @@ import {
 } from '../jellyfin/playback';
 import {
   listSubtitles,
+  matchRememberedSubtitle,
   nextSubtitle,
   pickInitialSubtitle,
   subtitleButtonLabel,
+  subtitleChoice,
   subtitleVttUrl,
   type SubtitleTrack,
 } from '../jellyfin/subtitles';
 import { formatOffset, shiftVtt } from '../jellyfin/subtitleOffset';
-import { getSubtitleOffset, setSubtitleOffset } from '../storage';
+import { getSubtitleOffset, loadSubtitleChoice, saveSubtitleChoice, setSubtitleOffset, subtitleChoiceKey } from '../storage';
 import { artFor, artUrl } from '../jellyfin/art';
 import { episodeLabel, playerTitle } from '../jellyfin/itemInfo';
 import { chapterAt, markerFractions, parseChapters, type Chapter } from '../jellyfin/chapters';
@@ -111,6 +113,8 @@ export function PlayerScreen({ client, session, item, startSeconds, onExit, onRe
   const burnDelay = useRef(0);
   const burnTimer = useRef(0);
   const subsRef = useRef<SubtitleTrack[]>([]);
+  const subSelRef = useRef(-1);
+  subSelRef.current = subSel;
   const subPicked = useRef(false);
   /** Jellyfin stream index of the subtitles shown (-1 for none), for the progress reports. */
   const subIndexRef = useRef(-1);
@@ -288,7 +292,10 @@ export function PlayerScreen({ client, session, item, startSeconds, onExit, onRe
         // Only the first load picks a subtitle; a restart for another audio stream keeps the viewer's choice.
         if (!subPicked.current) {
           subPicked.current = true;
-          setSubSel(pickInitialSubtitle(listSubtitles(source)));
+          const list = listSubtitles(source);
+          // The track chosen earlier for this series or film wins; an image track is never started by itself.
+          const remembered = matchRememberedSubtitle(list, loadSubtitleChoice(subtitleChoiceKey(item)), item.Id);
+          setSubSel(remembered !== null && (remembered < 0 || !list[remembered].burnIn) ? remembered : pickInitialSubtitle(list));
         }
         setLoaded({
           src: resolveStreamUrl(session.serverUrl, selection.url, session.token),
@@ -330,7 +337,11 @@ export function PlayerScreen({ client, session, item, startSeconds, onExit, onRe
   useEffect(() => () => window.clearTimeout(burnTimer.current), []);
   const pickSub = (sel: number | ((i: number) => number), fromPhone: boolean) => {
     burnDelay.current = fromPhone ? 0 : BURN_DEBOUNCE_MS;
-    setSubSel(sel);
+    const next = typeof sel === 'function' ? sel(subSelRef.current) : sel;
+    subSelRef.current = next;
+    setSubSel(next);
+    // Remember the exact track for the whole series (or this film).
+    if (next < 0 || subsRef.current[next]) saveSubtitleChoice(subtitleChoiceKey(item), subtitleChoice(subsRef.current, next, item.Id, Date.now()));
   };
   const [vttText, setVttText] = useState<string | null>(null);
   const [subOffset, setSubOffset] = useState(() => getSubtitleOffset(item.Id));

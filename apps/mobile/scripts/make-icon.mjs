@@ -1,6 +1,6 @@
 // Renders the 1024x1024 iOS app icon (opaque, full-bleed, no rounded corners: iOS masks it) by reusing the
 // brand icon renderer of apps/remote/scripts/make-icons.mjs.
-// Run: npm run icons -w apps/ios
+// Run: npm run icons -w apps/mobile
 import { writeFileSync, readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 

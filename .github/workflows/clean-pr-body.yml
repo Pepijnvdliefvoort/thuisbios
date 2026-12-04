@@ -1,9 +1,13 @@
 name: Clean PR body
 
-# pull_request_target runs with write access, so this workflow never checks out code.
-# The cleaning logic is fetched from the base branch (trusted), never from the PR.
+# Uses pull_request, not pull_request_target: since December 2026 GitHub blocks
+# pull_request_target workflows by default in public repos. All PRs come from branches in this
+# repo, so the GITHUB_TOKEN gets the write permission below. Fork and Dependabot PRs only get a
+# read-only token, so they are skipped.
+# This workflow never checks out code. The cleaning logic is still fetched from the base branch
+# (trusted), never from the PR head.
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, edited, reopened]
     branches: [develop, main]
 
@@ -12,6 +16,9 @@ permissions: {}
 jobs:
   clean:
     name: Remove tool attribution
+    if: >-
+      github.event.pull_request.user.login != 'dependabot[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     permissions:
       pull-requests: write

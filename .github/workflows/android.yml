@@ -1,0 +1,99 @@
+name: Android app
+
+# Builds the Android app (apps/mobile/android) as Thuisbios.apk on an Ubuntu runner.
+# Users install it once and update it with Obtainium (docs/android/install.md).
+# - pull requests that touch the Android app: a quick debug test build only, no signing key, no artifact
+# - a release (called from release-please.yml): a SIGNED .apk is attached to the GitHub release.
+#   The keystore is required there: Android only accepts an update signed with the same key as the
+#   installed app, so a debug or unsigned .apk must never reach a release (docs/android/signing.md)
+# - by hand (Actions > Android app > Run workflow): build, artifact kept (signed when the secrets exist)
+
+on:
+  pull_request:
+    branches: [develop, main]
+    paths:
+      - apps/mobile/**
+      - '!apps/mobile/ios/**'
+      - .github/workflows/android.yml
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      tag:
+        description: Release tag to build and attach the .apk to
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || inputs.tag || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    # Secrets cannot be tested in `if:`, so the keystore is exposed as a flag. It is always false on pull requests:
+    # they never get the signing key (forks lack it anyway) and always build a debug .apk.
+    env:
+      HAS_KEYSTORE: ${{ github.event_name != 'pull_request' && secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag || '' }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - name: Require the signing key for a release
+        if: ${{ inputs.tag != '' && env.HAS_KEYSTORE != 'true' }}
+        run: |
+          echo "::error::ANDROID_KEYSTORE_BASE64 is not set. A release must ship a signed Thuisbios.apk, otherwise Android and Obtainium refuse updates. Add the four ANDROID_* repository secrets (docs/android/signing.md) and run this workflow again."
+          exit 1
+      - name: Prepare signing key
+        if: ${{ env.HAS_KEYSTORE == 'true' }}
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          for v in KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [ -z "${!v}" ]; then
+              echo "::error::The ANDROID_* secret behind $v is empty (docs/android/signing.md)."
+              exit 1
+            fi
+          done
+          keystore="$RUNNER_TEMP/thuisbios-release.jks"
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$keystore"
+          {
+            echo "ANDROID_KEYSTORE_FILE=$keystore"
+            echo "ANDROID_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
+            echo "ANDROID_KEY_ALIAS=$KEY_ALIAS"
+            echo "ANDROID_KEY_PASSWORD=$KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
+      - name: Build .apk
+        run: bash apps/mobile/scripts/build-apk.sh
+      - uses: actions/upload-artifact@v4
+        if: ${{ github.event_name != 'pull_request' }}
+        with:
+          name: Thuisbios-apk
+          path: apps/mobile/build/Thuisbios.apk
+          if-no-files-found: error
+      - name: Attach to release
+        if: ${{ inputs.tag != '' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag }}
+        run: gh release upload "$TAG" apps/mobile/build/Thuisbios.apk --clobber
+      - name: Remove signing key
+        if: ${{ always() && env.HAS_KEYSTORE == 'true' }}
+        run: rm -f "$RUNNER_TEMP/thuisbios-release.jks"
