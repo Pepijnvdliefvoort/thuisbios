@@ -27,6 +27,8 @@
 html.native-app { --top-clear: 0px; min-height: 0; }
 html, body { margin: 0; background: var(--bg); color: var(--fg); }
 html, body { overscroll-behavior: none; height: 100%; overflow: hidden; }
+/* No double-tap zoom (iOS Safari, the native app's web view, Android); pinch zoom and scrolling still work */
+html, body { touch-action: manipulation; }
 #app { height: 100%; }
 body {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
