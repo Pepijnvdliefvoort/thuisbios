@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.12.0](https://github.com/Pepijnvdliefvoort/thuisbios/compare/v1.11.0...v1.12.0) (2026-12-07)
+
+
+### Features
+
+* **remote:** toggle the private library by holding the account avatar ([#345](https://github.com/Pepijnvdliefvoort/thuisbios/issues/345)) ([b8f225d](https://github.com/Pepijnvdliefvoort/thuisbios/commit/b8f225dd27156c843b09c3c525a4dba09f92568c))
+
+
+### Bug Fixes
+
+* **remote:** stop double-tap from zooming the page ([#344](https://github.com/Pepijnvdliefvoort/thuisbios/issues/344)) ([30e0025](https://github.com/Pepijnvdliefvoort/thuisbios/commit/30e0025f037b44383dc06aa244ea0286c8f745ab))
+
 ## [1.11.0](https://github.com/Pepijnvdliefvoort/thuisbios/compare/v1.10.4...v1.11.0) (2026-12-04)
 
 
