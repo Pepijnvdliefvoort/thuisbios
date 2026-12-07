@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { useApp } from '../context';
 import { initialOf, serverHost } from '../accountMenu';
+import { hapticTap } from '../haptics';
 import { LONG_PRESS_MS, movedTooFar, type Point } from '../longPress';
 import { Avatar, ConfirmButton, MenuButton, MenuSheet } from './MenuSheet';
 
@@ -47,11 +48,8 @@ export function AccountButton({ onSignOut }: { onSignOut: () => void }) {
       fired.current = true;
       const on = !privacy.showPrivate;
       privacy.setShowPrivate(on);
-      try {
-        navigator.vibrate?.(15);
-      } catch {
-        // Not supported (iOS): the ring, wave and glow are the feedback.
-      }
+      // iPhone and Android app: a native tap. Browser: vibrate where it exists (not iOS).
+      hapticTap();
       // Fixed position: the scroller around the header clips anything that grows past it.
       const r = btn.current?.getBoundingClientRect();
       if (r) setWave({ x: r.left + r.width / 2, y: r.top + r.height / 2, on, id: Date.now() });

@@ -17,6 +17,7 @@
   "dependencies": {
     "@capacitor/android": "^9.0.0",
     "@capacitor/core": "^9.0.0",
+    "@capacitor/haptics": "^9.0.0",
     "@capacitor/ios": "^9.0.0",
     "@capacitor/status-bar": "^9.0.2"
   }
