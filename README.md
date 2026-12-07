@@ -80,7 +80,7 @@ Phone and desktop app (`apps/remote`):
 - Watch together: start a group from Details and others join from Home. Play, pause, seek and next episode apply to everyone.
   It uses Jellyfin's SyncPlay, so the Jellyfin apps can join too. An admin may need to allow it for a user
   (Dashboard > Users > SyncPlay access).
-- A Jellyfin library named "Prive" or "Private" stays hidden by default; a per-device switch in the account menu shows it.
+- A Jellyfin library named "Prive" or "Private" stays hidden by default; holding the account avatar shows or hides it on that device (there is no visible switch).
 - Play on the TV, Now Playing remote (transport, tracks, subtitle timing, chapters) and TV volume.
 - iPhone app (`apps/mobile`): the same app in a small native shell, installed for free with SideStore. It adds
   picture-in-picture: a button in the player floats the video while you browse or use other apps.
