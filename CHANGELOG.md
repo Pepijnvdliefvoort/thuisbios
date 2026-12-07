@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.13.0](https://github.com/Pepijnvdliefvoort/thuisbios/compare/v1.12.0...v1.13.0) (2026-12-07)
+
+
+### Features
+
+* **mobile:** native haptic tap when toggling the private library ([#350](https://github.com/Pepijnvdliefvoort/thuisbios/issues/350)) ([a82cc7c](https://github.com/Pepijnvdliefvoort/thuisbios/commit/a82cc7c61afea58ed7482b2e3a091d67c6de7d22))
+* **remote:** show a hold ring, a wave and an edge glow for the private library toggle ([#349](https://github.com/Pepijnvdliefvoort/thuisbios/issues/349)) ([13dddaf](https://github.com/Pepijnvdliefvoort/thuisbios/commit/13dddafd8ec888adb09498ac3d711d2ab61a0334))
+
 ## [1.12.0](https://github.com/Pepijnvdliefvoort/thuisbios/compare/v1.11.0...v1.12.0) (2026-12-07)
 
 
