@@ -4,29 +4,36 @@ import { initialOf, serverHost } from '../accountMenu';
 import { LONG_PRESS_MS, movedTooFar, type Point } from '../longPress';
 import { Avatar, ConfirmButton, MenuButton, MenuSheet } from './MenuSheet';
 
+const WAVE_MS = 600;
+
 /**
  * Header avatar that opens the Account sheet: who is signed in, on which server, and Sign out.
  * Holding the avatar shows or hides the private library on this device. There is no visible switch,
- * so the menu does not tell anyone the library exists; the avatar only pulses briefly.
+ * so the menu does not tell anyone the library exists. Feedback is visible around a fingertip: a ring fills around
+ * the avatar while the hold runs, and a wave leaves the avatar when it fires (outward = shown, inward = hidden).
+ * A glow along the screen edges (PrivateGlow) stays on while the library is shown.
  */
 export function AccountButton({ onSignOut }: { onSignOut: () => void }) {
   const { session, requests, openRequests, privacy } = useApp();
   const pending = requests.isAdmin ? requests.badge : 0;
   const [open, setOpen] = useState(false);
-  const [pulse, setPulse] = useState(false);
+  const [holding, setHolding] = useState(false);
+  const [wave, setWave] = useState<{ x: number; y: number; on: boolean; id: number } | null>(null);
+  const btn = useRef<HTMLButtonElement>(null);
   const hold = useRef<{ start: Point; timer: ReturnType<typeof setTimeout> } | null>(null);
   // True after a hold fired, so the click that follows the release does not open the sheet.
   const fired = useRef(false);
-  const pulseTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const waveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const letter = initialOf(session.userName);
   const cancelHold = () => {
     if (hold.current) clearTimeout(hold.current.timer);
     hold.current = null;
+    setHolding(false);
   };
   useEffect(
     () => () => {
       cancelHold();
-      clearTimeout(pulseTimer.current);
+      clearTimeout(waveTimer.current);
     },
     [],
   );
@@ -36,18 +43,23 @@ export function AccountButton({ onSignOut }: { onSignOut: () => void }) {
     if (!privacy.hasPrivate || (e.pointerType === 'mouse' && e.button !== 0)) return;
     const timer = setTimeout(() => {
       hold.current = null;
+      setHolding(false);
       fired.current = true;
-      privacy.setShowPrivate(!privacy.showPrivate);
+      const on = !privacy.showPrivate;
+      privacy.setShowPrivate(on);
       try {
         navigator.vibrate?.(15);
       } catch {
-        // Not supported (iOS): the pulse is the only feedback.
+        // Not supported (iOS): the ring, wave and glow are the feedback.
       }
-      setPulse(true);
-      clearTimeout(pulseTimer.current);
-      pulseTimer.current = setTimeout(() => setPulse(false), 320);
+      // Fixed position: the scroller around the header clips anything that grows past it.
+      const r = btn.current?.getBoundingClientRect();
+      if (r) setWave({ x: r.left + r.width / 2, y: r.top + r.height / 2, on, id: Date.now() });
+      clearTimeout(waveTimer.current);
+      waveTimer.current = setTimeout(() => setWave(null), WAVE_MS + 100);
     }, LONG_PRESS_MS);
     hold.current = { start: { x: e.clientX, y: e.clientY }, timer };
+    setHolding(true);
   };
   const onPointerMove = (e: PointerEvent) => {
     if (hold.current && movedTooFar(hold.current.start, { x: e.clientX, y: e.clientY })) cancelHold();
@@ -56,7 +68,8 @@ export function AccountButton({ onSignOut }: { onSignOut: () => void }) {
     <>
       <button
         type="button"
-        class={pulse ? 'account-btn pulse' : 'account-btn'}
+        ref={btn}
+        class="account-btn"
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={cancelHold}
@@ -74,8 +87,21 @@ export function AccountButton({ onSignOut }: { onSignOut: () => void }) {
         aria-label={pending > 0 ? `Account, ${pending} open requests` : 'Account'}
       >
         {letter}
+        {holding ? (
+          <svg class="hold-ring" viewBox="0 0 52 52" aria-hidden="true">
+            <circle cx="26" cy="26" r="24" style={{ animationDuration: `${LONG_PRESS_MS}ms` }} />
+          </svg>
+        ) : null}
         {pending > 0 ? <span class="badge">{pending > 99 ? '99+' : pending}</span> : null}
       </button>
+      {wave ? (
+        <span
+          key={wave.id}
+          class={wave.on ? 'private-wave on' : 'private-wave off'}
+          style={{ left: `${wave.x}px`, top: `${wave.y}px`, animationDuration: `${WAVE_MS}ms` }}
+          aria-hidden="true"
+        />
+      ) : null}
       {open ? (
         <MenuSheet label="Account" onClose={() => setOpen(false)}>
           <div class="sheet-head">
