@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Logo } from './components/Logo';
+import { PrivateGlow } from './components/PrivateGlow';
 import { MiniPlayer } from './components/MiniPlayer';
 import { TabBar } from './components/TabBar';
 import { focusSearchInput } from './searchFocus';
@@ -516,6 +517,7 @@ function Shell({
               />}
           </div>
         )}
+        <PrivateGlow hidden={playerVisible} />
         <Toast message={toastText} />
       </div>
     </Ctx.Provider>

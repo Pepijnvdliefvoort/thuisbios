@@ -89,9 +89,36 @@ html.native-app:not(.native-android) .shell::before { display: none; }
 .account-btn .badge { top: -4px; left: auto; right: -4px; }
 .account-btn:active { transform: scale(0.95); }
 .account-btn { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
-.account-btn.pulse { animation: account-pulse 0.32s ease; }
-@keyframes account-pulse { 50% { transform: scale(1.18); } }
-@media (prefers-reduced-motion: reduce) { .account-btn.pulse { animation: none; } }
+.hold-ring { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px 0 0 -26px; overflow: visible; pointer-events: none; opacity: 0; animation: hold-ring-show 0.01s 150ms forwards; }
+.hold-ring circle {
+  fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linecap: round;
+  stroke-dasharray: 150.8; stroke-dashoffset: 150.8; transform: rotate(-90deg); transform-origin: 50% 50%;
+  animation: hold-ring-fill linear forwards;
+}
+@keyframes hold-ring-show { to { opacity: 1; } }
+@keyframes hold-ring-fill { to { stroke-dashoffset: 0; } }
+.private-wave {
+  position: fixed; z-index: 60; width: 36px; height: 36px; margin: -18px 0 0 -18px; box-sizing: border-box; border-radius: 50%;
+  border: 2px solid var(--accent); pointer-events: none; opacity: 0;
+}
+.private-wave.on { animation: private-wave-out ease-out forwards; }
+.private-wave.off { animation: private-wave-in ease-out forwards; }
+@keyframes private-wave-out { from { transform: scale(1); opacity: 0.6; } to { transform: scale(6); opacity: 0; } }
+@keyframes private-wave-in { from { transform: scale(6); opacity: 0; } 40% { opacity: 0.6; } to { transform: scale(1); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .hold-ring { opacity: 1; animation: none; }
+  .hold-ring circle { animation: none; }
+  .private-wave { display: none; }
+}
+/* Private library is shown: glow on the left, right and bottom edges only. Nothing at the top (iOS blurs it). Above content (30), below sheets (40). */
+.private-glow {
+  position: fixed; inset: 0; z-index: 38; pointer-events: none; opacity: 0; transition: opacity 0.4s ease;
+  --glow: rgba(45, 212, 191, 0.5);
+  box-shadow: inset 18px 0 30px -16px var(--glow), inset -18px 0 30px -16px var(--glow), inset 0 -18px 30px -16px var(--glow);
+}
+@supports (color: color-mix(in srgb, red, blue)) { .private-glow { --glow: color-mix(in srgb, var(--accent) 50%, transparent); } }
+.private-glow.on { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .private-glow { transition: none; } }
 .dot { width: 10px; height: 10px; border-radius: 50%; background: #51657a; flex: none; }
 .dot.on { background: var(--ok); }
 
