@@ -157,11 +157,52 @@ export function saveSubtitleChoice(key: string, choice: SubtitleChoice): void {
   }
 }
 
-const AUDIO_LANG_KEY = 'thuisbios.remote.audioLang';
+const AUDIO_CHOICE_PREFIX = 'thuisbios.remote.audioLangFor.';
 
-/** The audio language last picked in the player; null when never chosen. */
-export const loadAudioLang = (): string | null => read(AUDIO_LANG_KEY) || null;
-export const saveAudioLang = (lang: string): void => write(AUDIO_LANG_KEY, lang);
+interface AudioChoice {
+  lang: string;
+  at: number;
+}
+
+/** Reads a stored audio choice; null when missing or damaged. */
+export function parseAudioChoice(raw: string | null): AudioChoice | null {
+  if (!raw) return null;
+  try {
+    const c = JSON.parse(raw) as Partial<AudioChoice> | null;
+    if (!c || typeof c !== 'object' || typeof c.lang !== 'string' || !c.lang) return null;
+    return { lang: c.lang, at: typeof c.at === 'number' ? c.at : 0 };
+  } catch (e) {
+    return null;
+  }
+}
+
+/** The audio language last picked for this series or item; null when none was. */
+export const loadAudioChoice = (key: string): string | null => {
+  const c = parseAudioChoice(read(AUDIO_CHOICE_PREFIX + key));
+  return c ? c.lang : null;
+};
+
+/** Remembers an audio language. Same pruning as subtitle choices: older than a year goes, at most 200 are kept. */
+export function saveAudioChoice(key: string, lang: string, now: number = Date.now()): void {
+  write(AUDIO_CHOICE_PREFIX + key, JSON.stringify({ lang, at: now }));
+  try {
+    const kept: { key: string; at: number }[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.indexOf(AUDIO_CHOICE_PREFIX) === 0) {
+        const c = parseAudioChoice(localStorage.getItem(k));
+        kept.push({ key: k, at: c ? c.at : 0 });
+      }
+    }
+    kept.sort((x, y) => y.at - x.at);
+    const cutoff = now - SUB_CHOICE_MAX_AGE_MS;
+    kept.forEach((e, n) => {
+      if (n >= SUB_CHOICE_MAX || e.at < cutoff) write(e.key, null);
+    });
+  } catch (e) {
+    // Storage unavailable: nothing to tidy.
+  }
+}
 
 const PLAYER_VOLUME_KEY = 'thuisbios.remote.playerVolume';
 
