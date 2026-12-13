@@ -15,7 +15,7 @@ import { enterPip, exitPip, isInPip, onPipChange, PIP_PENDING, pipSupported } fr
 import { getPlayerVideo, releasePlayerVideo } from '../playerVideo';
 import { playerKeyAction, stepVolume } from '../playerKeys';
 import { tapSide, type TapSide } from '../tapSide';
-import { getDeviceId, loadAudioLang, saveLocalProgress, loadPlayerVolume, loadSubtitleChoice, loadSubtitleLang, loadSubtitleOffset, saveAudioLang, savePlayerVolume, saveSubtitleChoice, saveSubtitleLang, subtitleChoiceKey } from '../storage';
+import { getDeviceId, loadAudioChoice, saveLocalProgress, loadPlayerVolume, loadSubtitleChoice, loadSubtitleLang, loadSubtitleOffset, saveAudioChoice, savePlayerVolume, saveSubtitleChoice, saveSubtitleLang, subtitleChoiceKey } from '../storage';
 import { episodeLabel, secondsToTicks, ticksToSeconds } from '../jellyfin/format';
 import { maxBitrateFor, measureBitrate } from '../jellyfin/bitrate';
 import { buildPhoneProfile, shouldRetrySafe } from '../jellyfin/phoneProfile';
@@ -466,7 +466,7 @@ export function Player({
     prepareRestart();
     setAudioSel(index);
     const track = audioTracks.filter((t) => t.index === index)[0];
-    if (track && track.lang) saveAudioLang(track.lang);
+    if (track && track.lang) saveAudioChoice(subtitleChoiceKey(item), track.lang);
   };
   const chooseQuality = (id: QualityId) => {
     if (id === qualitySel) return;
@@ -770,7 +770,7 @@ export function Player({
         // stream URL may burn in the server's default subtitle track.
         if (source && !picked.current) {
           picked.current = true;
-          const want = audioSel === null ? pickInitialAudio(audio, loadAudioLang()) : null;
+          const want = audioSel === null ? pickInitialAudio(audio, loadAudioChoice(subtitleChoiceKey(item))) : null;
           const subs = listSubtitles(source);
           const sel = initialSubtitle(subs, item, source.DefaultSubtitleStreamIndex);
           setSubSel(sel);

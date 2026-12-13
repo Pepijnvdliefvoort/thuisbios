@@ -31,7 +31,7 @@ import { isInPip, onPipChange } from './pip';
 import { getPlayerVideo } from './playerVideo';
 import { setStatusBarHidden } from './nativeStatusBar';
 import { parseConnectParam } from './jellyfin/quickConnect';
-import { clearSession, getDeviceId, loadAudioLang, loadPendingConnect, loadProgressQueue, loadSession, saveProgressQueue, saveSession, savePendingConnect } from './storage';
+import { clearSession, getDeviceId, loadAudioChoice, loadPendingConnect, loadProgressQueue, loadSession, saveProgressQueue, saveSession, savePendingConnect } from './storage';
 import { openDetails } from './viewTransition';
 import { cacheClear } from './queryCache';
 import { SCROLLER_ID, getScroller, scrollOffset, scrollToOffset } from './scroller';
@@ -177,7 +177,7 @@ function Shell({
       deviceId: getDeviceId(),
       store: createCacheStore(),
       canPlay: (mime) => probe.canPlayType(mime) !== '',
-      audioLang: loadAudioLang,
+      audioLang: loadAudioChoice,
       wakeLock: createWakeLock(),
       requestPersist: () => {
         const storage = navigator.storage as StorageManager | undefined;
