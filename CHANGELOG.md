@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.14.0](https://github.com/Pepijnvdliefvoort/thuisbios/compare/v1.13.0...v1.14.0) (2026-12-13)
+
+
+### Features
+
+* **remote:** remember the chosen audio language per series or film ([#360](https://github.com/Pepijnvdliefvoort/thuisbios/issues/360)) ([956d5c5](https://github.com/Pepijnvdliefvoort/thuisbios/commit/956d5c566ce8a15437f621f879a4b2409ed0ec65))
+
 ## [1.13.0](https://github.com/Pepijnvdliefvoort/thuisbios/compare/v1.12.0...v1.13.0) (2026-12-07)
 
 
