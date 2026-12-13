@@ -52,8 +52,8 @@ export interface EngineDeps {
   fetchFn?: typeof fetch;
   isOnline?: () => boolean;
   canPlay?: (mime: string) => boolean;
-  /** The audio language remembered by the player (null when never chosen). */
-  audioLang?: () => string | null;
+  /** The audio language remembered by the player for this series or film key (null when never chosen). */
+  audioLang?: (key: string) => string | null;
   sleep?: (ms: number, signal: AbortSignal) => Promise<void>;
   wakeLock?: ScreenLock;
   /** Asks the browser to keep the storage (called when a download starts). */
@@ -314,7 +314,7 @@ export class DownloadEngine {
     let audio: number | null = null;
     let { source, playSessionId } = await this.requestInfo(id, preset, null);
     // Like the player: when the remembered audio language is not the default one, ask again for that track.
-    const want = pickInitialAudio(listAudio(source), this.d.audioLang());
+    const want = pickInitialAudio(listAudio(source), this.d.audioLang(entry.type === 'Episode' && entry.seriesId ? entry.seriesId : entry.id));
     if (want !== null) {
       audio = want;
       ({ source, playSessionId } = await this.requestInfo(id, preset, want));
