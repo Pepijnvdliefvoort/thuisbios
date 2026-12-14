@@ -887,6 +887,7 @@ html.vt-active .person-screen, html.vt-active .person-screen > *, html.vt-active
 .pc-up .pc-panel {
   z-index: 6; left: 0; right: 0; bottom: 0; min-width: 0; max-width: none; max-height: 60cqh; padding: 8px 8px calc(var(--st-b) + 10px);
   border-radius: 20px 20px 0 0; background: var(--surface); animation: pcu-sheet 0.22s ease-out both;
+  pointer-events: auto;
 }
 html.ios-glass .pc-up .pc-panel { border-radius: 20px 20px 0 0; }
 .pc-up .pc-panel button { min-height: 48px; font-size: 16px; }
