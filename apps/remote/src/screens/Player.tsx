@@ -11,6 +11,8 @@ import { artUrl } from '../jellyfin/art';
 import { defaultAudioIndex, listAudio, pickInitialAudio } from '../jellyfin/audio';
 import { useMediaSession } from '../mediaSession';
 import { isNativeApp } from '../nativeApp';
+import { hasNativePlayer, nativeGetBrightness, nativeRestoreBrightness, nativeSetBrightness } from '../nativePlayer';
+import { clickGuarded, IDLE, swipeDown, swipeMove, type SwipeState } from '../brightnessSwipe';
 import { enterPip, exitPip, isInPip, onPipChange, PIP_PENDING, pipSupported } from '../pip';
 import { getPlayerVideo, releasePlayerVideo } from '../playerVideo';
 import { playerKeyAction, stepVolume } from '../playerKeys';
@@ -201,7 +203,10 @@ export function Player({
   const coarse = useMediaQuery(COARSE_QUERY);
   const mouse = useFinePointer();
   const [upright, setUpright] = useState(sessionUpright);
-  const { rotated, uprightLayout, canChoose } = playerLayout({ portrait, coarse, mouse, upright });
+  // The native app turns the real screen (no CSS turn) and can change its brightness.
+  const nativePlayer = hasNativePlayer();
+  const { rotated, uprightLayout, canChoose } = playerLayout({ portrait, coarse, mouse, upright, nativeLock: nativePlayer });
+  const canBrighten = nativePlayer && !mouse && !uprightLayout && !background && !rotated && !portrait;
   const toggleUpright = () => {
     const next = !upright;
     sessionUpright = next;
@@ -247,6 +252,80 @@ export function Player({
   const hintTimer = useRef<number | undefined>(undefined);
   const [hint, setHint] = useState<{ side: TapSide; total: number; on: boolean }>({ side: 'right', total: 0, on: false });
   const fsChangedAt = useRef(0);
+  // Brightness swipe (native app, landscape): the level we last set, the finger being tracked, and the pill.
+  const brightRef = useRef(0.5);
+  const swipe = useRef<SwipeState>(IDLE);
+  const brightFrame = useRef<number | undefined>(undefined);
+  const brightHideTimer = useRef<number | undefined>(undefined);
+  const brightEndedAt = useRef<number | null>(null);
+  const pillRef = useRef<HTMLDivElement | null>(null);
+  const fillRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!canBrighten) return;
+    let alive = true;
+    void nativeGetBrightness().then((v) => {
+      if (alive && swipe.current.phase !== 'brightness') brightRef.current = v === null ? 0.5 : v;
+    });
+    return () => {
+      alive = false;
+      swipe.current = IDLE;
+      window.cancelAnimationFrame(brightFrame.current as number);
+      window.clearTimeout(brightHideTimer.current);
+      brightFrame.current = undefined;
+    };
+  }, [canBrighten]);
+  const paintBrightness = () => {
+    if (fillRef.current) fillRef.current.style.height = Math.round(brightRef.current * 100) + '%';
+    if (pillRef.current) pillRef.current.classList.add('on');
+  };
+  const onBrightDown = (e: PointerEvent) => {
+    if (!canBrighten || e.pointerType === 'mouse' || !e.isPrimary) return;
+    const el = e.currentTarget as HTMLElement;
+    const safeLeft = parseFloat(getComputedStyle(el).paddingLeft) || 0;
+    swipe.current = swipeDown(e.pointerId, e.clientX, e.clientY, el.getBoundingClientRect(), safeLeft, brightRef.current);
+  };
+  const onBrightMove = (e: PointerEvent) => {
+    const before = swipe.current;
+    if (before.phase === 'idle' || before.phase === 'abandoned') return;
+    const el = e.currentTarget as HTMLElement;
+    const next = swipeMove(before, e.pointerId, e.clientX, e.clientY, el.getBoundingClientRect());
+    swipe.current = next;
+    if (next.phase !== 'brightness') return;
+    if (before.phase !== 'brightness') {
+      // A drag never toggles controls: forget a first tap that was waiting for its second.
+      window.clearTimeout(tapTimer.current);
+      tapTimer.current = undefined;
+      window.clearTimeout(brightHideTimer.current);
+      try {
+        el.setPointerCapture(e.pointerId);
+      } catch {
+        // Capture only keeps the drag with us; carry on without it.
+      }
+    }
+    brightRef.current = next.value;
+    if (brightFrame.current === undefined) {
+      brightFrame.current = window.requestAnimationFrame(() => {
+        brightFrame.current = undefined;
+        nativeSetBrightness(brightRef.current);
+        paintBrightness();
+      });
+    }
+  };
+  const onBrightEnd = (e: PointerEvent) => {
+    const s = swipe.current;
+    if (s.pointerId !== e.pointerId) return;
+    swipe.current = IDLE;
+    if (s.phase !== 'brightness') return;
+    brightEndedAt.current = performance.now();
+    window.cancelAnimationFrame(brightFrame.current as number);
+    brightFrame.current = undefined;
+    nativeSetBrightness(brightRef.current);
+    paintBrightness();
+    window.clearTimeout(brightHideTimer.current);
+    brightHideTimer.current = window.setTimeout(() => {
+      if (pillRef.current) pillRef.current.classList.remove('on');
+    }, 800);
+  };
   // Our own subtitles: the chosen track (-1 = off) and its parsed cues.
   const [subSel, setSubSel] = useState(-1);
   const [cues, setCues] = useState<Cue[]>([]);
@@ -346,14 +425,21 @@ export function Player({
   // Not when the next episode takes over: it stays fullscreen (autoplay has no tap to enter it again).
   useEffect(
     () => () => {
-      if (!advancing.current) exitLandscapeFullscreen();
+      if (!advancing.current) {
+        exitLandscapeFullscreen();
+        // Only the native side knows whether the brightness was changed; it does nothing if not.
+        nativeRestoreBrightness();
+      }
     },
     [],
   );
 
   // Moving to the background keeps playing but is otherwise leaving: no fullscreen, no free rotation.
   useEffect(() => {
-    if (background) exitLandscapeFullscreen();
+    if (background) {
+      exitLandscapeFullscreen();
+      nativeRestoreBrightness();
+    }
   }, [background]);
   const backgroundRef = useRef(background);
   backgroundRef.current = background;
@@ -1264,6 +1350,8 @@ export function Player({
     }, DOUBLE_TAP_MS);
   };
   const onStageClick = (e: MouseEvent) => {
+    // The click that may follow a brightness drag is not a tap.
+    if (clickGuarded(brightEndedAt.current, performance.now())) return;
     if (!mouse) {
       const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
       onTouchTap(tapSide(e.clientX, e.clientY, rect, rotated));
@@ -1295,12 +1383,25 @@ export function Player({
         </div>
       ) : (
         <div
-          class={'player-stage' + (rotated ? ' rotated' : '') + (uprightLayout ? ' upright' : '') + (uprightLayout && card && card.show ? ' has-card' : '') + (mouse ? (controlsUp ? ' up' : ' idle') : '')}
+          class={'player-stage' + (rotated ? ' rotated' : '') + (uprightLayout ? ' upright' : '') + (uprightLayout && card && card.show ? ' has-card' : '') + (canBrighten ? ' can-brighten' : '') + (mouse ? (controlsUp ? ' up' : ' idle') : '')}
           onMouseMove={mouse ? onMouseMove : undefined}
           onMouseLeave={mouse ? onMouseLeave : undefined}
         >
           <div class="player-video-host" ref={attachVideo} />
-          <div class="player-tap" onClick={onStageClick} />
+          <div
+            class="player-tap"
+            onClick={onStageClick}
+            onPointerDown={canBrighten ? onBrightDown : undefined}
+            onPointerMove={canBrighten ? onBrightMove : undefined}
+            onPointerUp={canBrighten ? onBrightEnd : undefined}
+            onPointerCancel={canBrighten ? onBrightEnd : undefined}
+          />
+          {canBrighten ? (
+            <div class="bright-pill" ref={pillRef} aria-hidden="true">
+              <div class="bright-fill" ref={fillRef} style={{ height: Math.round(brightRef.current * 100) + '%' }} />
+              <Icon name="brightness" size={18} />
+            </div>
+          ) : null}
           {!mouse ? (
             <div class={'seek-hint ' + hint.side + (hint.on ? ' on' : '')} aria-hidden="true">
               <div class="seek-hint-body">

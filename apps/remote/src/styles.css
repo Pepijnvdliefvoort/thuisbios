@@ -704,6 +704,20 @@ html.vt-active .person-screen, html.vt-active .person-screen > *, html.vt-active
 .player-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; pointer-events: none; }
 .player-video-host { position: absolute; inset: 0; pointer-events: none; }
 .player-tap { position: absolute; inset: 0; }
+/* Native app, landscape: a vertical swipe on the left changes the screen brightness. Only here the tap area owns touch.
+   The left padding (the stage's safe inset) is read by script to keep the swipe zone clear of the notch. */
+.player-stage.can-brighten .player-tap { touch-action: none; padding-left: var(--st-l); }
+/* Brightness pill: vertically centred on the left, between the top and bottom bars, above the controls, never catches touches. */
+.bright-pill {
+  position: absolute; z-index: 5; left: calc(var(--st-l) + 20px); top: 50%; transform: translateY(-50%);
+  width: 36px; height: 150px; height: min(150px, 40cqh); border-radius: 18px; overflow: hidden;
+  background: rgba(60, 60, 66, 0.72); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+  color: #fff; pointer-events: none; opacity: 0; transition: opacity 0.3s ease;
+}
+.bright-pill.on { opacity: 1; transition-duration: 0.1s; }
+.bright-fill { position: absolute; left: 0; right: 0; bottom: 0; background: #fff; }
+.bright-pill .icon { position: absolute; left: 9px; bottom: 9px; mix-blend-mode: difference; }
+@media (prefers-reduced-motion: reduce) { .bright-pill { transition: none; } }
 .seek-hint {
   position: absolute; top: 0; bottom: 0; width: 30%; z-index: 2; display: flex; align-items: center; justify-content: center;
   background: rgba(0, 0, 0, 0.45); color: #fff; opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
