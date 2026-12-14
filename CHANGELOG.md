@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.15.0](https://github.com/Pepijnvdliefvoort/thuisbios/compare/v1.14.0...v1.15.0) (2026-12-14)
+
+
+### Features
+
+* **mobile:** real landscape and brightness swipe in the app player ([#365](https://github.com/Pepijnvdliefvoort/thuisbios/issues/365)) ([b0ec067](https://github.com/Pepijnvdliefvoort/thuisbios/commit/b0ec067caae89a5d45b1307852cb0ffe7a5b7543))
+
+
+### Bug Fixes
+
+* **remote:** make portrait player menus respond to taps ([#364](https://github.com/Pepijnvdliefvoort/thuisbios/issues/364)) ([44425c3](https://github.com/Pepijnvdliefvoort/thuisbios/commit/44425c3cccb86b08c3ac2e93d5ae809db419bc26))
+
 ## [1.14.0](https://github.com/Pepijnvdliefvoort/thuisbios/compare/v1.13.0...v1.14.0) (2026-12-13)
 
 
