@@ -18,6 +18,8 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        // Our own plugin (real landscape, screen brightness). Plugins must be registered before super.onCreate.
+        registerPlugin(ThuisbiosPlayerPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
 

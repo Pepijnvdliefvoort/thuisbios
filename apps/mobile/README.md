@@ -28,6 +28,16 @@ the web app uses to detect the native app.
   derives `versionName` from `package.json` and `versionCode` as `major * 10000 + minor * 100 + patch`, and signs
   the release build from the `ANDROID_KEYSTORE_*` environment variables. `cap sync` regenerates
   `app/src/main/assets/*`, `res/xml/config.xml` and `capacitor-cordova-android-plugins`; these are git-ignored.
+- `ThuisbiosPlayer` plugin (our own, no extra dependency): lets the player turn the real screen and change the
+  screen brightness. iOS: `ThuisbiosPlayerPlugin` in `ios/App/App/CapacitorView.swift`, registered in
+  `ThuisbiosViewController.capacitorDidLoad`. Android: `ThuisbiosPlayerPlugin.java`, registered in `MainActivity`
+  before `super.onCreate`. The web app calls it through `window.Capacitor.Plugins.ThuisbiosPlayer`
+  (`apps/remote/src/nativePlayer.ts`) and falls back to its old behaviour when a shell lacks it. Methods:
+  `lockOrientation({ orientation })` (iOS: both landscape sides or portrait, by limiting the bridge view controller's
+  orientations and asking the window scene to turn; Android: sensor landscape or portrait), `unlockOrientation()`,
+  `getBrightness()`, `setBrightness({ value })` and `restoreBrightness()`. On iOS the brightness is system-wide, so
+  the plugin puts the original back when the app resigns active and applies the player's value again when it becomes
+  active; on Android the window brightness only applies while the app is shown.
 - `scripts/make-icon.mjs`: renders the 1024 px iOS app icon from the brand icon (`npm run icons -w apps/mobile`).
   `scripts/make-android-icons.mjs` renders the Android launcher icons (mipmap) the same way.
 - `scripts/build-ipa.sh`: unsigned `.ipa` build for CI. `scripts/build-apk.sh`: `.apk` build for CI.

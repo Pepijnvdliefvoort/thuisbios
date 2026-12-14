@@ -7,6 +7,8 @@ export interface PlayerLayoutInput {
   mouse: boolean;
   /** The phone's "play upright" choice. */
   upright: boolean;
+  /** The native app turns the real screen, so the picture is never turned with CSS. */
+  nativeLock?: boolean;
 }
 
 export interface PlayerLayout {
@@ -19,12 +21,15 @@ export interface PlayerLayout {
 }
 
 /**
- * How the player is laid out. A mouse never changes: the stage turns only on a touch device held upright.
- * With the portrait choice on, the stage is never turned; it shows the portrait layout while the viewport is
- * portrait and the normal landscape layout while the phone is physically turned sideways.
+ * How the player is laid out.
+ * - A mouse never changes the layout.
+ * - The stage turns 90° with CSS only on a touch device held upright.
+ * - With `nativeLock` the app turns the real screen, so the stage is never turned.
+ * - With the portrait choice on, the stage is never turned. It shows the portrait layout while the viewport is
+ *   portrait, and the normal landscape layout while the phone is physically turned sideways.
  */
-export function playerLayout({ portrait, coarse, mouse, upright }: PlayerLayoutInput): PlayerLayout {
+export function playerLayout({ portrait, coarse, mouse, upright, nativeLock = false }: PlayerLayoutInput): PlayerLayout {
   const canChoose = coarse && !mouse;
   const on = canChoose && upright;
-  return { rotated: on ? false : portrait && coarse, uprightLayout: on && portrait, canChoose };
+  return { rotated: on || nativeLock ? false : portrait && coarse, uprightLayout: on && portrait, canChoose };
 }

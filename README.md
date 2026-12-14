@@ -86,6 +86,9 @@ Phone and desktop app (`apps/remote`):
   picture-in-picture: a button in the player floats the video while you browse or use other apps.
 - Android app (`apps/mobile`): the same shell for Android, installed once from the release and kept up to date
   with Obtainium.
+- In the iPhone and Android app the player turns the real screen to landscape (both sides), and a vertical swipe on
+  the left side of the video changes the screen brightness (put back when you leave the player or the app). The
+  Home Screen web app cannot lock the orientation on iOS, so it keeps turning the picture with the phone held upright.
 
 TV page (`apps/tv`, Tizen 4.0):
 

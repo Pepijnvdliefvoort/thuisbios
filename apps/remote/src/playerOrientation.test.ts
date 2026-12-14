@@ -23,6 +23,11 @@ describe('playerLayout', () => {
   it('keeps the old turn for a touch screen with a mouse attached', () => {
     expect(playerLayout({ portrait: true, coarse: true, mouse: true, upright: true })).toEqual({ rotated: true, uprightLayout: false, canChoose: false });
   });
+  it('never turns the stage when the native app turns the screen', () => {
+    expect(playerLayout({ ...phone, portrait: true, upright: false, nativeLock: true })).toEqual({ rotated: false, uprightLayout: false, canChoose: true });
+    expect(playerLayout({ ...phone, portrait: true, upright: true, nativeLock: true })).toEqual({ rotated: false, uprightLayout: true, canChoose: true });
+    expect(playerLayout({ portrait: true, coarse: true, mouse: true, upright: true, nativeLock: true }).rotated).toBe(false);
+  });
   it('never turns a fine-pointer narrow window', () => {
     expect(playerLayout({ portrait: true, coarse: false, mouse: false, upright: false }).rotated).toBe(false);
   });

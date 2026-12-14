@@ -22,12 +22,12 @@
     "preact": "^11.2.0"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "@types/ws": "^8.18.2",
     "jsdom": "^31.0.1",
     "typescript": "^7.0.2",
     "vite": "^8.4.2",
     "vitest": "^5.1.2",
-    "ws": "^8.23.1"
+    "ws": "^8.23.2"
   }
 }
