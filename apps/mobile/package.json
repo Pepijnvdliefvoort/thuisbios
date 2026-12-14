@@ -12,7 +12,7 @@
     "icons": "node scripts/make-icon.mjs && node scripts/make-android-icons.mjs"
   },
   "devDependencies": {
-    "@capacitor/cli": "^9.0.0"
+    "@capacitor/cli": "^9.1.1"
   },
   "dependencies": {
     "@capacitor/android": "^9.1.1",
