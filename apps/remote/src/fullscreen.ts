@@ -1,3 +1,5 @@
+import { hasNativePlayer, nativeLockOrientation, nativeUnlockOrientation } from './nativePlayer';
+
 /** Orientation lock is missing from the TypeScript DOM types, and from several browsers. */
 interface LockableOrientation {
   lock?: (orientation: string) => Promise<void>;
@@ -45,6 +47,8 @@ export function enterLandscapeFullscreen(doc: Document = document, scr: Screen =
  */
 export function lockOrientation(kind: OrientationKind, doc: Document = document, scr: Screen = screen): void {
   preferred = kind;
+  // The native app turns the real screen, with or without fullscreen.
+  if (hasNativePlayer()) nativeLockOrientation(kind);
   try {
     if (!doc.fullscreenElement) return;
     const orientation = orientationOf(scr);
@@ -54,8 +58,9 @@ export function lockOrientation(kind: OrientationKind, doc: Document = document,
   }
 }
 
-/** Undo `enterLandscapeFullscreen`: free the orientation and leave fullscreen if we are in it. */
+/** Undo `enterLandscapeFullscreen`: free the orientation (also the native app's) and leave fullscreen if we are in it. */
 export function exitLandscapeFullscreen(doc: Document = document, scr: Screen = screen): void {
+  if (hasNativePlayer()) nativeUnlockOrientation();
   try {
     const orientation = orientationOf(scr);
     if (orientation && typeof orientation.unlock === 'function') orientation.unlock();

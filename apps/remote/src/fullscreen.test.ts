@@ -1,5 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import * as nativePlayer from './nativePlayer';
 import { enterLandscapeFullscreen, exitLandscapeFullscreen, lockOrientation, supportsElementFullscreen } from './fullscreen';
+
+vi.mock('./nativePlayer', () => ({
+  hasNativePlayer: vi.fn(() => false),
+  nativeLockOrientation: vi.fn(),
+  nativeUnlockOrientation: vi.fn(),
+}));
 
 interface FakeOptions {
   enabled?: boolean;
@@ -133,5 +140,33 @@ describe('lockOrientation', () => {
     expect(() => lockOrientation('landscape', doc, {} as unknown as Screen)).not.toThrow();
     expect(() => lockOrientation('landscape', doc, fakeScreen(() => { throw new Error('x'); }).scr)).not.toThrow();
     await flush();
+  });
+});
+
+describe('native player', () => {
+  afterEach(() => {
+    vi.mocked(nativePlayer.hasNativePlayer).mockReturnValue(false);
+    vi.clearAllMocks();
+    lockOrientation('landscape', fakeDoc().doc, fakeScreen().scr);
+    vi.clearAllMocks();
+  });
+
+  it('locks the real screen without fullscreen', () => {
+    vi.mocked(nativePlayer.hasNativePlayer).mockReturnValue(true);
+    const lock = vi.fn(() => Promise.resolve());
+    lockOrientation('portrait', fakeDoc().doc, fakeScreen(lock).scr);
+    expect(nativePlayer.nativeLockOrientation).toHaveBeenCalledWith('portrait');
+    expect(lock).not.toHaveBeenCalled();
+  });
+  it('frees the real screen on exit', () => {
+    vi.mocked(nativePlayer.hasNativePlayer).mockReturnValue(true);
+    exitLandscapeFullscreen(fakeDoc().doc, fakeScreen().scr);
+    expect(nativePlayer.nativeUnlockOrientation).toHaveBeenCalled();
+  });
+  it('leaves the native plugin alone in a browser', () => {
+    lockOrientation('landscape', fakeDoc().doc, fakeScreen().scr);
+    exitLandscapeFullscreen(fakeDoc().doc, fakeScreen().scr);
+    expect(nativePlayer.nativeLockOrientation).not.toHaveBeenCalled();
+    expect(nativePlayer.nativeUnlockOrientation).not.toHaveBeenCalled();
   });
 });

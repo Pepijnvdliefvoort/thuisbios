@@ -23,6 +23,7 @@ The main app, shown to users as "Thuisbios" (never "remote" in UI text). Preact 
 - iOS glass look: `html.ios-glass` (`iosGlass.ts`). Native app: `html.native-app` (`nativeApp.ts`, `isNativeApp()`).
 - iOS home-screen app: the system blurs the top ~40pt. Keep UI below it (`--top-clear`), never size above `innerHeight`, no gradients at the top edge.
 - Picture-in-picture only in the native app. iOS rejects it in the web app.
+- Real landscape and the brightness swipe only in the native app (`nativePlayer.ts`, plugin `ThuisbiosPlayer`). The home-screen web app keeps the CSS turn (`.player-stage.rotated`).
 
 ## Lessons
 
