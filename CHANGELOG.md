@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.16.1](https://github.com/Pepijnvdliefvoort/thuisbios/compare/v1.16.0...v1.16.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* **mobile:** give the server page the native app bridge on Android ([#379](https://github.com/Pepijnvdliefvoort/thuisbios/issues/379)) ([05fe94a](https://github.com/Pepijnvdliefvoort/thuisbios/commit/05fe94ab97ecc4ecf283e1b736af9859f00bef33))
+
 ## [1.16.0](https://github.com/Pepijnvdliefvoort/thuisbios/compare/v1.15.0...v1.16.0) (2026-12-15)
 
 
