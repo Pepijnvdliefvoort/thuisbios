@@ -2,6 +2,14 @@ import { useEffect, useRef } from 'preact/hooks';
 import { artUrl } from './jellyfin/art';
 import { episodeLabel } from './jellyfin/format';
 import type { BaseItem } from './jellyfin/types';
+import {
+  nativeMediaAvailable,
+  nativeMediaClear,
+  nativeMediaUpdate,
+  onNativeMediaAction,
+  type NativeMediaAction,
+  type NativeMediaState,
+} from './nativeMedia';
 
 export interface SessionArtwork {
   src: string;
@@ -72,6 +80,61 @@ export function safeSetPositionState(state: SessionPosition | null): void {
     else navigator.mediaSession.setPositionState();
   } catch {
     // Not supported or out-of-range values.
+  }
+}
+
+/** Playback facts the native (Android) notification needs besides the item's metadata. */
+export interface NativePlayback {
+  duration: number;
+  position: number;
+  rate?: number;
+  playing: boolean;
+  hasPrevious: boolean;
+  hasNext: boolean;
+}
+
+/** The state sent to the Android app: metadata from `buildMetadata` (the first artwork, poster before thumb) and a sane position. */
+export function buildNativeState(item: BaseItem, serverUrl: string, p: NativePlayback): NativeMediaState {
+  const m = buildMetadata(item, serverUrl);
+  const pos = positionStateFor(p.duration, p.position, p.rate);
+  return {
+    title: m.title,
+    artist: m.artist,
+    artworkUrl: m.artwork.length > 0 ? m.artwork[0].src : '',
+    duration: pos ? pos.duration : 0,
+    position: pos ? pos.position : 0,
+    rate: pos ? pos.playbackRate : 1,
+    playing: p.playing,
+    hasPrevious: p.hasPrevious,
+    hasNext: p.hasNext,
+  };
+}
+
+/** Maps a native button press to the player callbacks. Unknown actions and missing callbacks are ignored. */
+export function dispatchNativeAction(
+  a: NativeMediaAction,
+  cb: Pick<MediaSessionOptions, 'onPlay' | 'onPause' | 'onSeekBy' | 'onSeekTo' | 'onPrevious' | 'onNext'>,
+): void {
+  const seconds = typeof a.seconds === 'number' && isFinite(a.seconds) ? a.seconds : null;
+  switch (a.action) {
+    case 'play':
+      cb.onPlay();
+      break;
+    case 'pause':
+      cb.onPause();
+      break;
+    case 'seekby':
+      if (seconds !== null) cb.onSeekBy(seconds);
+      break;
+    case 'seekto':
+      if (seconds !== null) cb.onSeekTo(seconds);
+      break;
+    case 'previous':
+      if (cb.onPrevious) cb.onPrevious();
+      break;
+    case 'next':
+      if (cb.onNext) cb.onNext();
+      break;
   }
 }
 
@@ -172,9 +235,55 @@ export function useMediaSession(opts: MediaSessionOptions): void {
     };
   }, [itemId]);
 
+  // Android app: Android's web view has no Media Session, so mirror the same information to the native
+  // notification and lock screen, and map its buttons to the same callbacks.
+  useEffect(() => {
+    let cancelled = false;
+    let off: (() => void) | null = null;
+    let detach: (() => void) | null = null;
+    void nativeMediaAvailable().then((ok) => {
+      if (!ok || cancelled) return;
+      const el = ref.current.video();
+      if (!el) return;
+      let last = 0;
+      const push = () => {
+        last = Date.now();
+        const o = ref.current;
+        nativeMediaUpdate(
+          buildNativeState(o.item, o.serverUrl, {
+            duration: o.getDuration ? o.getDuration() : el.duration,
+            position: o.getPosition ? o.getPosition() : el.currentTime,
+            rate: el.playbackRate,
+            playing: !el.paused,
+            hasPrevious: !!o.onPrevious,
+            hasNext: !!o.onNext,
+          }),
+        );
+      };
+      const onTime = () => {
+        if (Date.now() - last >= POSITION_INTERVAL_MS) push();
+      };
+      const events = ['loadedmetadata', 'play', 'pause', 'seeked', 'ratechange'];
+      for (const e of events) el.addEventListener(e, push);
+      el.addEventListener('timeupdate', onTime);
+      detach = () => {
+        for (const e of events) el.removeEventListener(e, push);
+        el.removeEventListener('timeupdate', onTime);
+      };
+      off = onNativeMediaAction((a) => dispatchNativeAction(a, ref.current));
+      push();
+    });
+    return () => {
+      cancelled = true;
+      if (detach) detach();
+      if (off) off();
+    };
+  }, [itemId, opts.serverUrl, hasPrevious, hasNext]);
+
   // Clear everything on unmount.
   useEffect(
     () => () => {
+      nativeMediaClear();
       if (!mediaSessionSupported()) return;
       try {
         navigator.mediaSession.metadata = null;
