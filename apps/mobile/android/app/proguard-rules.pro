@@ -19,3 +19,8 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# MainActivity.injectBridgeInto reads Capacitor's bridge script by reflection (Bridge.getJSInjector is private and
+# JSInjector is package-private), so R8 must keep these.
+-keep class com.getcapacitor.Bridge { private com.getcapacitor.JSInjector getJSInjector(); }
+-keep class com.getcapacitor.JSInjector { public java.lang.String getScriptString(); }
