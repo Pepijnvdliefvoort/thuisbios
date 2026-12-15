@@ -1,10 +1,11 @@
 [Unit]
-Description=Check for a new Thuisbios release every 15 minutes
+Description=Check for a new Thuisbios release every minute
 
 [Timer]
+# A check without a new image only compares the image digest, nothing is downloaded.
 OnBootSec=5min
-OnUnitActiveSec=15min
-RandomizedDelaySec=2min
+OnUnitActiveSec=1min
+AccuracySec=5s
 
 [Install]
 WantedBy=timers.target

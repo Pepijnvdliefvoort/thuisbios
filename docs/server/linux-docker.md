@@ -97,6 +97,8 @@ Use the TV's own address. Accept the pairing prompt on the TV.
 
 ### 5. Automatic updates
 
+The timer checks every minute for a new release image and only downloads when there is one.
+
 ```bash
 sudo curl -fsSL -o /etc/systemd/system/thuisbios-update.service \
   https://raw.githubusercontent.com/Pepijnvdliefvoort/thuisbios/main/server/linux/thuisbios-update.service
@@ -106,6 +108,9 @@ sudo systemctl daemon-reload
 sudo systemctl enable --now thuisbios-update.timer
 systemctl list-timers thuisbios-update.timer
 ```
+
+On an existing install, after changing the timer file, run `sudo systemctl daemon-reload` and
+`sudo systemctl restart thuisbios-update.timer`.
 
 ### 6. Turn off the Windows PC setup
 

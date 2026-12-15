@@ -23,6 +23,6 @@ Steps:
 
 After the merge: the release-please PR (squash) and the main to develop sync PR (merge commit) merge themselves
 via `RELEASE_TOKEN`. Watch Actions (Docker image to GHCR, `.ipa`, `.apk`). Re-run on transient GHCR or network
-errors, otherwise fix via a `fix/` or `ci/` branch. The server pulls the new image within about 15 minutes.
+errors, otherwise fix via a `fix/` or `ci/` branch. The server pulls the new image within about a minute after the Docker image is published.
 
 Rules: never merge, never push to `claude/*` branches, never post GitHub comments.
