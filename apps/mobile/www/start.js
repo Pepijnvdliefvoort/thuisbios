@@ -27,6 +27,22 @@ async function reachable(url) {
   }
 }
 
+// Android only gives Capacitor's bridge to the app's own origin. Handing the server address to the app first lets it
+// inject the bridge into the server page too, which our native plugins need. iOS injects into every page: no call.
+async function trustServer(url) {
+  const isAndroid = window.Capacitor?.getPlatform?.() === 'android';
+  const plugin = window.Capacitor?.Plugins?.ThuisbiosPlayer;
+  if (!isAndroid || !plugin?.trustServer) return;
+  try {
+    await Promise.race([plugin.trustServer({ url }), new Promise((r) => setTimeout(r, 400))]);
+  } catch { /* the page then just opens without the native extras */ }
+}
+
+async function open(url) {
+  await trustServer(url);
+  location.replace(url);
+}
+
 const MIN_SHOW_MS = 1500;
 let cancelled = false;
 
@@ -37,7 +53,7 @@ async function connect(url) {
   // Keep the screen up long enough to tap "Change address".
   const [ok] = await Promise.all([reachable(url), new Promise((r) => setTimeout(r, MIN_SHOW_MS))]);
   if (cancelled) return;
-  if (ok) location.replace(url);
+  if (ok) open(url);
   else show('error');
 }
 
@@ -60,7 +76,7 @@ $('form-el').addEventListener('submit', (e) => {
     return;
   }
   save(url);
-  location.replace(url);
+  open(url);
 });
 $('retry').addEventListener('click', () => connect(load()));
 $('change').addEventListener('click', () => showForm(load()));

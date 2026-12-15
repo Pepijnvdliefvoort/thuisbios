@@ -1,10 +1,12 @@
 package nl.thuisbios.app;
 
 import android.app.PictureInPictureParams;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.os.Build;
 import android.os.Bundle;
+import android.util.Log;
 import android.util.Rational;
 import android.view.View;
 import android.view.ViewGroup;
@@ -15,15 +17,30 @@ import androidx.activity.EdgeToEdge;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
+import androidx.webkit.ScriptHandler;
+import androidx.webkit.WebViewCompat;
+import androidx.webkit.WebViewFeature;
 import com.getcapacitor.Bridge;
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.BridgeWebChromeClient;
 import com.getcapacitor.PluginHandle;
+import java.lang.reflect.Method;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
 
 public class MainActivity extends BridgeActivity {
 
     /** Android only allows aspect ratios between 1:2.39 and 2.39:1. */
     private static final double MAX_PIP_RATIO = 2.39;
+
+    static final String PREFS = "thuisbios";
+    static final String KEY_SERVER_ORIGIN = "serverOrigin";
+    private static final String TAG = "Thuisbios";
+
+    /** Origins that already get Capacitor's bridge script at document start. */
+    private final Map<String, ScriptHandler> bridgeOrigins = new HashMap<>();
+    private String bridgeScript;
 
     /** A video is playing in the player (reported by the web app): leaving the app floats it. */
     private boolean pipActive = false;
@@ -48,6 +65,42 @@ public class MainActivity extends BridgeActivity {
         // The player reuses one <video> element and starts the next episode from script, without a tap.
         webView.getSettings().setMediaPlaybackRequiresUserGesture(false);
         webView.setWebChromeClient(new FullscreenChromeClient(bridge));
+        // The server page must have the bridge from its first load, before the start page redirects to it.
+        String saved = getSharedPreferences(PREFS, MODE_PRIVATE).getString(KEY_SERVER_ORIGIN, null);
+        if (saved != null) injectBridgeInto(saved);
+    }
+
+    /**
+     * Capacitor injects its bridge script at document start only for the app's own origin (https://localhost), so the
+     * hosted server page would have no window.Capacitor. Registers the same script for the server origin (once).
+     * Only affects documents loaded after this call. Best effort: on failure the plugins stay unreachable.
+     */
+    void injectBridgeInto(String origin) {
+        try {
+            if (origin == null || bridgeOrigins.containsKey(origin)) return;
+            Bridge bridge = getBridge();
+            if (bridge == null || bridge.getWebView() == null) return;
+            if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) return;
+            if (bridgeScript == null) {
+                // Bridge.getJSInjector() is private and JSInjector package-private: reach them by reflection (kept by R8).
+                Method getInjector = Bridge.class.getDeclaredMethod("getJSInjector");
+                getInjector.setAccessible(true);
+                Object injector = getInjector.invoke(bridge);
+                if (injector == null) return;
+                Method getScript = injector.getClass().getMethod("getScriptString");
+                getScript.setAccessible(true);
+                bridgeScript = (String) getScript.invoke(injector);
+            }
+            if (bridgeScript == null || bridgeScript.isEmpty()) return;
+            ScriptHandler handler = WebViewCompat.addDocumentStartJavaScript(
+                bridge.getWebView(),
+                bridgeScript,
+                Collections.singleton(origin)
+            );
+            bridgeOrigins.put(origin, handler);
+        } catch (Throwable e) {
+            Log.w(TAG, "Could not inject the Capacitor bridge into the server page", e);
+        }
     }
 
     /** Whether this phone can float the app (Android 8+ with the picture-in-picture feature). */

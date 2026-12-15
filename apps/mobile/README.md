@@ -30,6 +30,9 @@ the web app uses to detect the native app.
   derives `versionName` from `package.json` and `versionCode` as `major * 10000 + minor * 100 + patch`, and signs
   the release build from the `ANDROID_KEYSTORE_*` environment variables. `cap sync` regenerates
   `app/src/main/assets/*`, `res/xml/config.xml` and `capacitor-cordova-android-plugins`; these are git-ignored.
+- Android bridge for the server page: Capacitor injects its bridge only into the app's own origin, so the start page
+  calls `ThuisbiosPlayer.trustServer({ url })` before opening the server. The app saves the origin and registers
+  Capacitor's bridge script for it (`MainActivity.injectBridgeInto`, also on every start), so the plugins work there.
 - `ThuisbiosPlayer` plugin (our own, no extra dependency): lets the player turn the real screen and change the
   screen brightness. iOS: `ThuisbiosPlayerPlugin` in `ios/App/App/CapacitorView.swift`, registered in
   `ThuisbiosViewController.capacitorDidLoad`. Android: `ThuisbiosPlayerPlugin.java`, registered in `MainActivity`

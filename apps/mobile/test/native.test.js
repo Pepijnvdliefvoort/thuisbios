@@ -65,6 +65,43 @@ describe('ThuisbiosPlayer plugin (Android)', () => {
   });
 });
 
+describe('Capacitor bridge in the server page (Android)', () => {
+  const dir = '../android/app/src/main/java/nl/thuisbios/app/';
+  const java = read(`${dir}ThuisbiosPlayerPlugin.java`);
+  const main = read(`${dir}MainActivity.java`);
+  const proguard = read('../android/app/proguard-rules.pro');
+  const start = read('../www/start.js');
+  it('has a trustServer plugin method that saves the origin and asks the activity to inject', () => {
+    expect(java).toMatch(/@PluginMethod\s+public void trustServer\(/);
+    expect(java).toContain('MainActivity.KEY_SERVER_ORIGIN');
+    expect(java).toContain('injectBridgeInto(origin)');
+    expect(java).toContain('equals("localhost")');
+  });
+  it('registers the bridge script for the server origin via reflection', () => {
+    expect(main).toContain('void injectBridgeInto(String origin)');
+    expect(main).toContain('WebViewCompat.addDocumentStartJavaScript(');
+    expect(main).toContain('WebViewFeature.DOCUMENT_START_SCRIPT');
+    expect(main).toContain('Bridge.class.getDeclaredMethod("getJSInjector")');
+    expect(main).toContain('"getScriptString"');
+  });
+  it('re-applies the saved origin in onCreate', () => {
+    const create = main.indexOf('protected void onCreate');
+    const reuse = main.indexOf('injectBridgeInto(saved)');
+    expect(reuse).toBeGreaterThan(main.indexOf('super.onCreate(', create));
+  });
+  it('keeps the reflected members in release builds and depends on androidx.webkit', () => {
+    expect(proguard).toContain('-keep class com.getcapacitor.Bridge { private com.getcapacitor.JSInjector getJSInjector(); }');
+    expect(proguard).toContain('-keep class com.getcapacitor.JSInjector { public java.lang.String getScriptString(); }');
+    expect(read('../android/app/build.gradle')).toContain('androidx.webkit:webkit:$androidxWebkitVersion');
+  });
+  it('start page calls trustServer before redirecting, on Android only', () => {
+    expect(start).toContain("getPlatform?.() === 'android'");
+    expect(start).toContain('plugin.trustServer({ url })');
+    expect(start.indexOf('await trustServer(url);')).toBeLessThan(start.indexOf('location.replace(url);'));
+    expect(start.match(/location\.replace\(/g)).toHaveLength(1);
+  });
+});
+
 describe('ThuisbiosMedia plugin and service (Android)', () => {
   const dir = '../android/app/src/main/java/nl/thuisbios/app/';
   const plugin = read(`${dir}ThuisbiosMediaPlugin.java`);
