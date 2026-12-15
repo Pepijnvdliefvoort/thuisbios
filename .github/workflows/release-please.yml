@@ -72,7 +72,7 @@ jobs:
           fi
 
   # Builds the Docker image for the Linux home server (docs/server/linux-docker.md) and pushes it
-  # to GHCR as vX.Y.Z and latest. The server pulls `latest` every 15 minutes.
+  # to GHCR as vX.Y.Z and latest. The server pulls `latest` every minute.
   docker:
     needs: release-please
     if: ${{ needs.release-please.outputs.release_created }}

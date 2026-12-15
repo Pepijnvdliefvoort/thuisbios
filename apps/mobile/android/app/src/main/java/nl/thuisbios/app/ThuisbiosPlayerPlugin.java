@@ -1,7 +1,9 @@
 package nl.thuisbios.app;
 
 import android.app.Activity;
+import android.content.SharedPreferences;
 import android.content.pm.ActivityInfo;
+import android.net.Uri;
 import android.provider.Settings;
 import android.view.Window;
 import android.view.WindowManager;
@@ -135,6 +137,48 @@ public class ThuisbiosPlayerPlugin extends Plugin {
             }
             replyOk(call, ok);
         });
+    }
+
+    /**
+     * The start page hands over the server address just before it opens it. Capacitor only injects its bridge script
+     * into the app's own origin on Android, so the server page would get no window.Capacitor (and none of our plugins).
+     * Resolves {@code ok: true} when the origin was saved and registered; never throws.
+     */
+    @PluginMethod
+    public void trustServer(final PluginCall call) {
+        boolean ok = false;
+        try {
+            final String origin = originOf(call.getString("url"));
+            final Activity activity = getActivity();
+            if (origin != null && activity instanceof MainActivity) {
+                activity.getSharedPreferences(MainActivity.PREFS, Activity.MODE_PRIVATE).edit().putString(MainActivity.KEY_SERVER_ORIGIN, origin).apply();
+                activity.runOnUiThread(() -> ((MainActivity) activity).injectBridgeInto(origin));
+                ok = true;
+            }
+        } catch (Exception e) {
+            ok = false;
+        }
+        replyOk(call, ok);
+    }
+
+    /** scheme://host[:port] for an http(s) address that is not the app's own origin, else null. */
+    static String originOf(String url) {
+        if (url == null) return null;
+        try {
+            Uri uri = Uri.parse(url.trim());
+            String scheme = uri.getScheme();
+            String host = uri.getHost();
+            if (scheme == null || host == null) return null;
+            scheme = scheme.toLowerCase(java.util.Locale.ROOT);
+            if (!scheme.equals("http") && !scheme.equals("https")) return null;
+            host = host.toLowerCase(java.util.Locale.ROOT);
+            if (host.equals("localhost")) return null;
+            int port = uri.getPort();
+            String hostPart = host.contains(":") ? "[" + host + "]" : host;
+            return scheme + "://" + hostPart + (port > 0 ? ":" + port : "");
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     /** Called by the activity: the window floats ({@code inPip}) or not, and {@code dismissed} when it was closed. */
