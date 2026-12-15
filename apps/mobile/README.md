@@ -3,7 +3,9 @@
 A thin [Capacitor](https://capacitorjs.com) shell around the hosted phone app (`apps/remote`), for iPhone
 and Android. On iOS it exists for picture-in-picture: Home Screen web apps refuse it, while a `WKWebView`
 inside a native app allows it when the user taps the PiP button. On Android it gives a full-screen app
-that updates through Obtainium; there is no PiP button there.
+that updates through Obtainium. It also has PiP: the native `ThuisbiosPlayer` plugin and `MainActivity` float
+the whole app window while a video plays and you leave the app, or when you tap the PiP button. The web page
+then shows only the video, and closing the floating window pauses playback.
 
 The app does not bundle `apps/remote`. On launch the start page (`www/`) asks for the address of your
 Thuisbios server once (for example `https://server.tailnet.ts.net` or `http://192.168.x.x:4174`), stores it
@@ -38,6 +40,11 @@ the web app uses to detect the native app.
   `getBrightness()`, `setBrightness({ value })` and `restoreBrightness()`. On iOS the brightness is system-wide, so
   the plugin puts the original back when the app resigns active and applies the player's value again when it becomes
   active; on Android the window brightness only applies while the app is shown.
+- `ThuisbiosMedia` plugin (Android only, our own, adds `androidx.media`): Android's web view has no Media Session API,
+  so the web app (`apps/remote/src/nativeMedia.ts`, used by `mediaSession.ts`) sends the title, artwork, position and
+  play state to `ThuisbiosMediaPlugin.java`. `MediaPlaybackService.java` shows the lock-screen and notification
+  controls and keeps playback running with the screen off (foreground service, Wi-Fi and wake lock while playing).
+  Presses come back as the `mediaAction` event. Methods: `isAvailable()`, `update({ ... })` and `clear()`.
 - `scripts/make-icon.mjs`: renders the 1024 px iOS app icon from the brand icon (`npm run icons -w apps/mobile`).
   `scripts/make-android-icons.mjs` renders the Android launcher icons (mipmap) the same way.
 - `scripts/build-ipa.sh`: unsigned `.ipa` build for CI. `scripts/build-apk.sh`: `.apk` build for CI.

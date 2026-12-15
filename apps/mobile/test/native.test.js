@@ -41,4 +41,85 @@ describe('ThuisbiosPlayer plugin (Android)', () => {
   it('locks sensor landscape (both sides)', () => {
     expect(java).toContain('SCREEN_ORIENTATION_SENSOR_LANDSCAPE');
   });
+  it('has picture-in-picture methods and the pipChange event', () => {
+    for (const name of ['isPipSupported', 'setPip', 'enterPip']) {
+      expect(java).toMatch(new RegExp(`@PluginMethod\\s+public void ${name}\\(`));
+    }
+    expect(java).toContain('notifyListeners("pipChange"');
+  });
+  it('floats the activity: auto enter on Android 12+, leave hint before, close detected', () => {
+    expect(main).toContain('setAutoEnterEnabled(pipActive)');
+    expect(main).toContain('setSeamlessResizeEnabled(false)');
+    expect(main).toContain('protected void onUserLeaveHint()');
+    expect(main).toContain('public void onPictureInPictureModeChanged(boolean isInPictureInPictureMode, Configuration newConfig)');
+    expect(main).toContain('super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)');
+    expect(main).toContain('public void onStop()');
+    expect(main).toContain('FEATURE_PICTURE_IN_PICTURE');
+  });
+  it('declares picture-in-picture and keeps the configChanges that avoid a restart', () => {
+    const manifest = read('../android/app/src/main/AndroidManifest.xml');
+    expect(manifest).toContain('android:supportsPictureInPicture="true"');
+    for (const c of ['screenSize', 'smallestScreenSize', 'screenLayout', 'orientation']) {
+      expect(manifest).toMatch(new RegExp(`android:configChanges="[^"]*\\b${c}\\b`));
+    }
+  });
+});
+
+describe('ThuisbiosMedia plugin and service (Android)', () => {
+  const dir = '../android/app/src/main/java/nl/thuisbios/app/';
+  const plugin = read(`${dir}ThuisbiosMediaPlugin.java`);
+  const service = read(`${dir}MediaPlaybackService.java`);
+  const main = read(`${dir}MainActivity.java`);
+  const manifest = read('../android/app/src/main/AndroidManifest.xml');
+  it('has the name the web app calls and every method', () => {
+    expect(plugin).toContain('@CapacitorPlugin(name = "ThuisbiosMedia")');
+    for (const name of ['isAvailable', 'update', 'clear']) {
+      expect(plugin).toMatch(new RegExp(`@PluginMethod\\s+public void ${name}\\(`));
+    }
+    expect(plugin).toContain('notifyListeners("mediaAction", data)');
+  });
+  it('is registered before super.onCreate', () => {
+    const register = main.indexOf('registerPlugin(ThuisbiosMediaPlugin.class);');
+    expect(register).toBeGreaterThan(-1);
+    expect(register).toBeLessThan(main.indexOf('super.onCreate('));
+  });
+  it('declares the service as a non-exported media playback service with its permissions', () => {
+    expect(manifest).toMatch(/<service[^>]*android:name="\.MediaPlaybackService"/);
+    expect(manifest).toMatch(/<service[^>]*android:exported="false"/);
+    expect(manifest).toMatch(/<service[^>]*android:foregroundServiceType="mediaPlayback"/);
+    for (const p of ['FOREGROUND_SERVICE', 'FOREGROUND_SERVICE_MEDIA_PLAYBACK', 'WAKE_LOCK']) {
+      expect(manifest).toContain(`android.permission.${p}`);
+    }
+  });
+  it('depends on androidx.media', () => {
+    expect(read('../android/app/build.gradle')).toContain('androidx.media:media:$androidxMediaVersion');
+    expect(read('../android/variables.gradle')).toMatch(/androidxMediaVersion = '1\.7\.\d+'/);
+  });
+  it('runs a media session with a media-style notification in the foreground', () => {
+    expect(service).toContain('new MediaSessionCompat(');
+    expect(service).toContain('MediaStyle');
+    expect(service).toContain('FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK');
+    expect(service).toContain('STOP_FOREGROUND_DETACH');
+    expect(service).toContain('IMPORTANCE_LOW');
+    expect(service).toContain('PendingIntent.FLAG_IMMUTABLE');
+  });
+  it('always calls startForeground for a foreground start, and stops if it is refused', () => {
+    expect(service).toContain('EXTRA_FOREGROUND_START, true');
+    expect(service).toContain('getBooleanExtra(EXTRA_FOREGROUND_START, false)');
+    expect(service).toContain('foregroundOwed = true');
+    expect(service).toContain('if (foregroundOwed) {');
+    const start = service.indexOf('public int onStartCommand');
+    expect(service.indexOf('tryStartForeground(', start)).toBeGreaterThan(start);
+    expect(service.indexOf('tryStartForeground(', start)).toBeLessThan(service.indexOf('apply(next)', start));
+    expect(service).toMatch(/if \(!foreground && !tryStartForeground\([^\n]*\) \{[\s\S]*?stopSelf\(\);/);
+  });
+  it('only holds the locks in the foreground, and the wake lock with a timeout', () => {
+    expect(service).toContain('if (foreground) acquireLocks();');
+    expect(service).toContain('wakeLock.acquire(WAKE_LOCK_TIMEOUT_MS)');
+  });
+  it('forwards every action to the web app', () => {
+    for (const a of ['play', 'pause', 'seekby', 'seekto', 'previous', 'next']) {
+      expect(service).toContain(`dispatch("${a}"`);
+    }
+  });
 });

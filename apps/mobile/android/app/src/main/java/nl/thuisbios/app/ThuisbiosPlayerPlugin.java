@@ -20,6 +20,9 @@ import com.getcapacitor.annotation.CapacitorPlugin;
  *       {@code orientation|screenSize} in configChanges, so it is not recreated.</li>
  *   <li>Brightness: the window's own brightness. Android applies it only while our window is shown, so leaving the
  *       app restores the user's brightness by itself.</li>
+ *   <li>Picture-in-picture: the web view has no PiP API, so the web app reports whether a video is playing
+ *       ({@code setPip}) and the activity floats the whole window when the user leaves the app. The web page then
+ *       shows only the video. {@code pipChange} tells the page when the window floats, was expanded, or was closed.</li>
  * </ul>
  *
  * Every method resolves; all window work runs on the UI thread.
@@ -85,6 +88,67 @@ public class ThuisbiosPlayerPlugin extends Plugin {
             params.screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
             window.setAttributes(params);
         });
+    }
+
+    /** Whether this phone can float the app. Old shells do not have this method, so the web app treats an error as no. */
+    @PluginMethod
+    public void isPipSupported(final PluginCall call) {
+        boolean supported = false;
+        try {
+            Activity activity = getActivity();
+            supported = activity instanceof MainActivity && ((MainActivity) activity).isPipSupported();
+        } catch (Exception e) {
+            supported = false;
+        }
+        JSObject result = new JSObject();
+        result.put("value", supported);
+        call.resolve(result);
+    }
+
+    /** The web app tells whether a video is playing in the player and how big the picture is (for the aspect ratio). */
+    @PluginMethod
+    public void setPip(PluginCall call) {
+        final boolean active = Boolean.TRUE.equals(call.getBoolean("active", false));
+        final Integer w = call.getInt("width", 0);
+        final Integer h = call.getInt("height", 0);
+        final int width = w == null ? 0 : w;
+        final int height = h == null ? 0 : h;
+        runOnUi(call, activity -> {
+            if (activity instanceof MainActivity) ((MainActivity) activity).setPipState(active, width, height);
+        });
+    }
+
+    /** Floats the app now (the player's button). Resolves {@code ok: false} when the system refuses. */
+    @PluginMethod
+    public void enterPip(final PluginCall call) {
+        final Activity activity = getActivity();
+        if (!(activity instanceof MainActivity)) {
+            replyOk(call, false);
+            return;
+        }
+        activity.runOnUiThread(() -> {
+            boolean ok = false;
+            try {
+                ok = ((MainActivity) activity).enterPipNow();
+            } catch (Exception e) {
+                ok = false;
+            }
+            replyOk(call, ok);
+        });
+    }
+
+    /** Called by the activity: the window floats ({@code inPip}) or not, and {@code dismissed} when it was closed. */
+    void emitPip(boolean inPip, boolean dismissed) {
+        JSObject data = new JSObject();
+        data.put("inPip", inPip);
+        data.put("dismissed", dismissed);
+        notifyListeners("pipChange", data);
+    }
+
+    private static void replyOk(PluginCall call, boolean ok) {
+        JSObject result = new JSObject();
+        result.put("ok", ok);
+        call.resolve(result);
     }
 
     private interface UiWork {
