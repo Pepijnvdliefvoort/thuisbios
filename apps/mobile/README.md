@@ -40,6 +40,11 @@ the web app uses to detect the native app.
   `getBrightness()`, `setBrightness({ value })` and `restoreBrightness()`. On iOS the brightness is system-wide, so
   the plugin puts the original back when the app resigns active and applies the player's value again when it becomes
   active; on Android the window brightness only applies while the app is shown.
+- `ThuisbiosMedia` plugin (Android only, our own, adds `androidx.media`): Android's web view has no Media Session API,
+  so the web app (`apps/remote/src/nativeMedia.ts`, used by `mediaSession.ts`) sends the title, artwork, position and
+  play state to `ThuisbiosMediaPlugin.java`. `MediaPlaybackService.java` shows the lock-screen and notification
+  controls and keeps playback running with the screen off (foreground service, Wi-Fi and wake lock while playing).
+  Presses come back as the `mediaAction` event. Methods: `isAvailable()`, `update({ ... })` and `clear()`.
 - `scripts/make-icon.mjs`: renders the 1024 px iOS app icon from the brand icon (`npm run icons -w apps/mobile`).
   `scripts/make-android-icons.mjs` renders the Android launcher icons (mipmap) the same way.
 - `scripts/build-ipa.sh`: unsigned `.ipa` build for CI. `scripts/build-apk.sh`: `.apk` build for CI.

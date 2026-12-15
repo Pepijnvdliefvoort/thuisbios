@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { buildMetadata, positionStateFor, safeSetHandler, safeSetPositionState } from './mediaSession';
+import { buildMetadata, buildNativeState, dispatchNativeAction, positionStateFor, safeSetHandler, safeSetPositionState } from './mediaSession';
 import type { BaseItem } from './jellyfin/types';
 
 const SERVER = 'http://jf';
@@ -81,5 +81,55 @@ describe('safe wrappers', () => {
     expect(() => safeSetPositionState({ duration: 1, position: 0, playbackRate: 1 })).not.toThrow();
     expect(setActionHandler).toHaveBeenCalled();
     expect(setPositionState).toHaveBeenCalled();
+  });
+});
+
+describe('buildNativeState', () => {
+  const item = { Id: 'e1', Name: 'Pilot', Type: 'Episode', SeriesName: 'Show', ParentIndexNumber: 1, IndexNumber: 2, ImageTags: { Primary: 'p' } } as BaseItem;
+  it('carries metadata, the first artwork and the playback facts', () => {
+    const s = buildNativeState(item, SERVER, { duration: 100, position: 30, rate: 1.5, playing: true, hasPrevious: false, hasNext: true });
+    expect(s).toMatchObject({ title: 'Pilot', artist: 'Show · S1:E2', duration: 100, position: 30, rate: 1.5, playing: true, hasPrevious: false, hasNext: true });
+    expect(s.artworkUrl).toBe(buildMetadata(item, SERVER).artwork[0].src);
+  });
+  it('clamps the position and zeroes an unknown duration', () => {
+    expect(buildNativeState(item, SERVER, { duration: 100, position: 500, playing: false, hasPrevious: false, hasNext: false }).position).toBe(100);
+    const s = buildNativeState(item, SERVER, { duration: NaN, position: 5, playing: false, hasPrevious: false, hasNext: false });
+    expect(s).toMatchObject({ duration: 0, position: 0, rate: 1 });
+  });
+  it('has an empty artwork url without images', () => {
+    const bare = { Id: 'm', Name: 'B', Type: 'Movie' } as BaseItem;
+    expect(buildNativeState(bare, SERVER, { duration: 1, position: 0, playing: false, hasPrevious: false, hasNext: false }).artworkUrl).toBe('');
+  });
+});
+
+describe('dispatchNativeAction', () => {
+  const cbs = () => ({ onPlay: vi.fn(), onPause: vi.fn(), onSeekBy: vi.fn(), onSeekTo: vi.fn(), onPrevious: vi.fn(), onNext: vi.fn() });
+  it('maps every action to its callback', () => {
+    const c = cbs();
+    dispatchNativeAction({ action: 'play' }, c);
+    dispatchNativeAction({ action: 'pause' }, c);
+    dispatchNativeAction({ action: 'seekby', seconds: -10 }, c);
+    dispatchNativeAction({ action: 'seekto', seconds: 42 }, c);
+    dispatchNativeAction({ action: 'previous' }, c);
+    dispatchNativeAction({ action: 'next' }, c);
+    expect(c.onPlay).toHaveBeenCalledTimes(1);
+    expect(c.onPause).toHaveBeenCalledTimes(1);
+    expect(c.onSeekBy).toHaveBeenCalledWith(-10);
+    expect(c.onSeekTo).toHaveBeenCalledWith(42);
+    expect(c.onPrevious).toHaveBeenCalledTimes(1);
+    expect(c.onNext).toHaveBeenCalledTimes(1);
+  });
+  it('ignores seeks without seconds, missing callbacks and unknown actions', () => {
+    const c = cbs();
+    dispatchNativeAction({ action: 'seekby' }, c);
+    dispatchNativeAction({ action: 'seekto', seconds: NaN }, c);
+    dispatchNativeAction({ action: 'bogus' as never }, c);
+    expect(c.onSeekBy).not.toHaveBeenCalled();
+    expect(c.onSeekTo).not.toHaveBeenCalled();
+    const { onPrevious: _p, onNext: _n, ...rest } = c;
+    expect(() => {
+      dispatchNativeAction({ action: 'previous' }, rest);
+      dispatchNativeAction({ action: 'next' }, rest);
+    }).not.toThrow();
   });
 });
