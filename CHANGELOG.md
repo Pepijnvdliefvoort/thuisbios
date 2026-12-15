@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.16.0](https://github.com/Pepijnvdliefvoort/thuisbios/compare/v1.15.0...v1.16.0) (2026-12-15)
+
+
+### Features
+
+* **mobile:** lock-screen and notification controls in the Android app ([#375](https://github.com/Pepijnvdliefvoort/thuisbios/issues/375)) ([24e5610](https://github.com/Pepijnvdliefvoort/thuisbios/commit/24e5610e40a16d4da38a9894c58070bd170c94e6))
+* **mobile:** picture-in-picture in the Android app ([#374](https://github.com/Pepijnvdliefvoort/thuisbios/issues/374)) ([2e26d17](https://github.com/Pepijnvdliefvoort/thuisbios/commit/2e26d17d12c8ae4eb76ca363411f58038dc4f438))
+
 ## [1.15.0](https://github.com/Pepijnvdliefvoort/thuisbios/compare/v1.14.0...v1.15.0) (2026-12-14)
 
 
