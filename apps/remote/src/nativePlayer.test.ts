@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   hasNativePlayer,
+  nativeEnterPip,
+  nativePipSupported,
+  nativeSetPip,
+  onNativePipChange,
+  pipSize,
   nativeGetBrightness,
   nativeLockOrientation,
   nativeRestoreBrightness,
@@ -76,5 +81,75 @@ describe('native player calls', () => {
     const p = plugin();
     p.getBrightness = vi.fn(() => Promise.resolve({ value: 'x' as unknown as number }));
     expect(await nativeGetBrightness(envOf(p))).toBeNull();
+  });
+});
+
+describe('native picture-in-picture (Android)', () => {
+  const pipPlugin = (value = true) => ({
+    ...plugin(),
+    isPipSupported: vi.fn(() => Promise.resolve({ value })),
+    setPip: vi.fn(() => Promise.resolve()),
+    enterPip: vi.fn(() => Promise.resolve({ ok: true })),
+    addListener: vi.fn(() => Promise.resolve({ remove: vi.fn(() => Promise.resolve()) })),
+  });
+  const android = (p: unknown) => ({ ...envOf(p as ReturnType<typeof plugin>), android: true });
+
+  it('is supported only on the Android app when the plugin says so', async () => {
+    expect(await nativePipSupported(android(pipPlugin()))).toBe(true);
+    expect(await nativePipSupported(android(pipPlugin(false)))).toBe(false);
+    expect(await nativePipSupported(envOf(pipPlugin() as never))).toBe(false);
+  });
+  it('is false for an old shell whose plugin rejects the call', async () => {
+    const p = { ...plugin(), isPipSupported: vi.fn(() => Promise.reject(new Error('not implemented'))) };
+    expect(await nativePipSupported(android(p))).toBe(false);
+    expect(await nativePipSupported(android(plugin()))).toBe(false);
+  });
+  it('sends the state with a rounded size, or none when unknown', () => {
+    const p = pipPlugin();
+    nativeSetPip(true, 1919.6, 1080, android(p));
+    nativeSetPip(false, 0, 0, android(p));
+    expect(p.setPip).toHaveBeenNthCalledWith(1, { active: true, width: 1920, height: 1080 });
+    expect(p.setPip).toHaveBeenNthCalledWith(2, { active: false });
+    expect(pipSize(Number.NaN, 5)).toEqual({});
+  });
+  it('does not call setPip off Android', () => {
+    const p = pipPlugin();
+    nativeSetPip(true, 10, 10, envOf(p as never));
+    expect(p.setPip).not.toHaveBeenCalled();
+  });
+  it('enters and reports the result, never throwing', async () => {
+    expect(await nativeEnterPip(android(pipPlugin()))).toBe(true);
+    expect(await nativeEnterPip(envOf(pipPlugin() as never))).toBe(false);
+    const bad = { ...plugin(), enterPip: vi.fn(() => Promise.reject(new Error('x'))) };
+    expect(await nativeEnterPip(android(bad))).toBe(false);
+  });
+  it('listens and unsubscribes through the handle', async () => {
+    const remove = vi.fn(() => Promise.resolve());
+    let fire: (d: { inPip?: boolean; dismissed?: boolean }) => void = () => undefined;
+    const p = {
+      ...pipPlugin(),
+      addListener: vi.fn((_n: string, cb: typeof fire) => {
+        fire = cb;
+        return Promise.resolve({ remove });
+      }),
+    };
+    const cb = vi.fn();
+    const off = onNativePipChange(cb, android(p));
+    await Promise.resolve();
+    fire({ inPip: false, dismissed: true });
+    expect(p.addListener).toHaveBeenCalledWith('pipChange', expect.any(Function));
+    expect(cb).toHaveBeenCalledWith({ inPip: false, dismissed: true });
+    off();
+    expect(remove).toHaveBeenCalled();
+    fire({ inPip: true });
+    expect(cb).toHaveBeenCalledTimes(1);
+  });
+  it('unsubscribing before the handle arrives still removes it', async () => {
+    const remove = vi.fn(() => Promise.resolve());
+    const p = { ...pipPlugin(), addListener: vi.fn(() => Promise.resolve({ remove })) };
+    onNativePipChange(() => undefined, android(p))();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(remove).toHaveBeenCalled();
   });
 });

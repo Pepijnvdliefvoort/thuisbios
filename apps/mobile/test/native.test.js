@@ -41,4 +41,26 @@ describe('ThuisbiosPlayer plugin (Android)', () => {
   it('locks sensor landscape (both sides)', () => {
     expect(java).toContain('SCREEN_ORIENTATION_SENSOR_LANDSCAPE');
   });
+  it('has picture-in-picture methods and the pipChange event', () => {
+    for (const name of ['isPipSupported', 'setPip', 'enterPip']) {
+      expect(java).toMatch(new RegExp(`@PluginMethod\\s+public void ${name}\\(`));
+    }
+    expect(java).toContain('notifyListeners("pipChange"');
+  });
+  it('floats the activity: auto enter on Android 12+, leave hint before, close detected', () => {
+    expect(main).toContain('setAutoEnterEnabled(pipActive)');
+    expect(main).toContain('setSeamlessResizeEnabled(false)');
+    expect(main).toContain('protected void onUserLeaveHint()');
+    expect(main).toContain('public void onPictureInPictureModeChanged(boolean isInPictureInPictureMode, Configuration newConfig)');
+    expect(main).toContain('super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)');
+    expect(main).toContain('public void onStop()');
+    expect(main).toContain('FEATURE_PICTURE_IN_PICTURE');
+  });
+  it('declares picture-in-picture and keeps the configChanges that avoid a restart', () => {
+    const manifest = read('../android/app/src/main/AndroidManifest.xml');
+    expect(manifest).toContain('android:supportsPictureInPicture="true"');
+    for (const c of ['screenSize', 'smallestScreenSize', 'screenLayout', 'orientation']) {
+      expect(manifest).toMatch(new RegExp(`android:configChanges="[^"]*\\b${c}\\b`));
+    }
+  });
 });

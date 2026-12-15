@@ -11,7 +11,7 @@ import { artUrl } from '../jellyfin/art';
 import { defaultAudioIndex, listAudio, pickInitialAudio } from '../jellyfin/audio';
 import { useMediaSession } from '../mediaSession';
 import { isNativeApp } from '../nativeApp';
-import { hasNativePlayer, nativeGetBrightness, nativeRestoreBrightness, nativeSetBrightness } from '../nativePlayer';
+import { hasNativePlayer, nativeEnterPip, nativeGetBrightness, nativePipSupported, nativeRestoreBrightness, nativeSetBrightness, nativeSetPip, onNativePipChange } from '../nativePlayer';
 import { clickGuarded, IDLE, swipeDown, swipeMove, type SwipeState } from '../brightnessSwipe';
 import { enterPip, exitPip, isInPip, onPipChange, PIP_PENDING, pipSupported } from '../pip';
 import { getPlayerVideo, releasePlayerVideo } from '../playerVideo';
@@ -678,7 +678,38 @@ export function Player({
     }
   };
   // Picture in picture (native app only): float the video and, from the player screen, land in the app with it still playing.
-  const pipOk = isNativeApp() && pipSupported(getPlayerVideo());
+  // The Android app floats the whole window through its plugin (the web view has no PiP API): see `native-pip` in styles.css.
+  const [androidPip, setAndroidPip] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    void nativePipSupported().then((ok) => alive && setAndroidPip(ok));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  useEffect(() => {
+    if (!androidPip) return;
+    const el = video.current;
+    if (!el) return;
+    const root = document.documentElement;
+    const report = () => nativeSetPip(!el.paused && !el.ended, el.videoWidth, el.videoHeight);
+    const events = ['play', 'pause', 'ended', 'loadedmetadata', 'emptied'];
+    for (const type of events) el.addEventListener(type, report);
+    report();
+    const off = onNativePipChange((ev) => {
+      root.classList.toggle('native-pip', ev.inPip);
+      // The window was closed, not expanded: stop, or the sound would play on invisibly.
+      if (ev.dismissed) el.pause();
+    });
+    return () => {
+      for (const type of events) el.removeEventListener(type, report);
+      off();
+      root.classList.remove('native-pip');
+      // Another episode may take over; its player reports again as soon as it plays.
+      nativeSetPip(false, 0, 0);
+    };
+  }, [androidPip]);
+  const pipOk = androidPip || (isNativeApp() && pipSupported(getPlayerVideo()));
   // Set while a PiP request from the button may still complete: iOS can enter PiP after enterPip gave up waiting.
   const pipAsked = useRef(false);
   const pipAskTimer = useRef<number | undefined>(undefined);
@@ -693,6 +724,10 @@ export function Player({
   const togglePipFromUi = async () => {
     const el = video.current;
     if (!el) return;
+    if (androidPip) {
+      if (!(await nativeEnterPip())) toast("Picture in picture isn't available right now");
+      return;
+    }
     if (isInPip(el)) {
       await exitPip(el);
       return;

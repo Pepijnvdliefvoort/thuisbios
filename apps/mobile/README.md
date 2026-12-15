@@ -3,7 +3,9 @@
 A thin [Capacitor](https://capacitorjs.com) shell around the hosted phone app (`apps/remote`), for iPhone
 and Android. On iOS it exists for picture-in-picture: Home Screen web apps refuse it, while a `WKWebView`
 inside a native app allows it when the user taps the PiP button. On Android it gives a full-screen app
-that updates through Obtainium; there is no PiP button there.
+that updates through Obtainium. It also has PiP: the native `ThuisbiosPlayer` plugin and `MainActivity` float
+the whole app window while a video plays and you leave the app, or when you tap the PiP button. The web page
+then shows only the video, and closing the floating window pauses playback.
 
 The app does not bundle `apps/remote`. On launch the start page (`www/`) asks for the address of your
 Thuisbios server once (for example `https://server.tailnet.ts.net` or `http://192.168.x.x:4174`), stores it

@@ -85,7 +85,8 @@ Phone and desktop app (`apps/remote`):
 - iPhone app (`apps/mobile`): the same app in a small native shell, installed for free with SideStore. It adds
   picture-in-picture: a button in the player floats the video while you browse or use other apps.
 - Android app (`apps/mobile`): the same shell for Android, installed once from the release and kept up to date
-  with Obtainium.
+  with Obtainium. It floats the video too (Android 8 or newer): when you leave the app while a video plays, or
+  with the PiP button. Closing the floating window pauses the video.
 - In the iPhone and Android app the player turns the real screen to landscape (both sides), and a vertical swipe on
   the left side of the video changes the screen brightness (put back when you leave the player or the app). The
   Home Screen web app cannot lock the orientation on iOS, so it keeps turning the picture with the phone held upright.
