@@ -701,6 +701,17 @@ html.vt-active .person-screen, html.vt-active .person-screen > *, html.vt-active
   max-width: 480px; max-height: 100%; overflow-y: auto;
   padding: 16px max(var(--gutter), var(--st-r)) calc(var(--st-b) + 12px) max(var(--gutter), var(--st-l));
 }
+/* Android app in its floating window: only the video, filling the window (set by Player.tsx from the plugin's pipChange event).
+   Everything else is hidden, also in the portrait layout; our own subtitles stay. */
+html.native-pip body * { visibility: hidden !important; }
+html.native-pip .player-stage, html.native-pip .player-stage .player-video-host, html.native-pip .player-stage .player-video, html.native-pip .player-stage .player-subs, html.native-pip .player-stage .player-subs * { visibility: visible !important; }
+html.native-pip .player-stage, html.native-pip .player-stage.upright, html.native-pip .player-stage.rotated {
+  position: fixed !important; inset: 0 !important; width: auto !important; height: auto !important; transform: none !important; background: #000 !important; z-index: 2147483647; container-type: normal;
+}
+html.native-pip .player.is-background { opacity: 1 !important; }
+html.native-pip .player-stage .player-video-host, html.native-pip .player-stage.upright .player-video-host { position: absolute; inset: 0 !important; height: auto !important; background: #000; }
+html.native-pip .player-stage .player-subs, html.native-pip .player-stage.upright .player-subs { bottom: 8px; padding: 0 4%; transform: none; }
+html.native-pip .player-stage .player-subs span { font-size: 12px; }
 .player-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; pointer-events: none; }
 .player-video-host { position: absolute; inset: 0; pointer-events: none; }
 .player-tap { position: absolute; inset: 0; }

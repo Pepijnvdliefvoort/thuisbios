@@ -1,4 +1,4 @@
-import { isNativeApp } from './nativeApp';
+import { isAndroidApp, isNativeApp } from './nativeApp';
 import type { OrientationKind } from './fullscreen';
 
 interface PlayerPlugin {
@@ -7,6 +7,10 @@ interface PlayerPlugin {
   getBrightness?: () => unknown;
   setBrightness?: (options: { value: number }) => unknown;
   restoreBrightness?: () => unknown;
+  isPipSupported?: () => unknown;
+  setPip?: (options: { active: boolean; width?: number; height?: number }) => unknown;
+  enterPip?: () => unknown;
+  addListener?: (event: string, cb: (data: { inPip?: boolean; dismissed?: boolean }) => void) => unknown;
 }
 
 interface CapacitorGlobal {
@@ -16,12 +20,14 @@ interface CapacitorGlobal {
 
 interface PlayerEnv {
   native: boolean;
+  /** Whether the native app runs on Android (picture-in-picture is native there only). */
+  android?: boolean;
   capacitor?: CapacitorGlobal;
 }
 
 function env(): PlayerEnv {
   try {
-    return { native: isNativeApp(), capacitor: (window as unknown as { Capacitor?: CapacitorGlobal }).Capacitor };
+    return { native: isNativeApp(), android: isAndroidApp(), capacitor: (window as unknown as { Capacitor?: CapacitorGlobal }).Capacitor };
   } catch {
     return { native: false };
   }
@@ -91,4 +97,101 @@ export function nativeSetBrightness(value: number, e: PlayerEnv = env()): void {
 /** Puts the brightness back to what it was before the first change. Never throws. */
 export function nativeRestoreBrightness(e: PlayerEnv = env()): void {
   call('restoreBrightness', [], e);
+}
+
+let pipSupportCache: Promise<boolean> | null = null;
+
+/**
+ * Whether the Android app can float the video (its plugin has picture-in-picture and the phone allows it). Shells
+ * installed before this existed reject the call, the iPhone app and browsers never ask: all say false. Cached
+ * (only when asked with the real environment). Never throws or rejects.
+ */
+export function nativePipSupported(e?: PlayerEnv): Promise<boolean> {
+  if (!e && pipSupportCache) return pipSupportCache;
+  const env0 = e ?? env();
+  const result = (async () => {
+    try {
+      if (!env0.android) return false;
+      const r = (await call('isPipSupported', [], env0)) as { value?: unknown } | undefined;
+      return !!r && r.value === true;
+    } catch {
+      return false;
+    }
+  })();
+  if (!e) pipSupportCache = result;
+  return result;
+}
+
+/** Clears the cached answer of `nativePipSupported` (tests). */
+export function resetNativePipCache(): void {
+  pipSupportCache = null;
+}
+
+/** The video size as the plugin wants it: whole positive pixels, or nothing when unknown. */
+export function pipSize(width: number, height: number): { width?: number; height?: number } {
+  const ok = (n: number) => Number.isFinite(n) && n >= 1;
+  return ok(width) && ok(height) ? { width: Math.round(width), height: Math.round(height) } : {};
+}
+
+/**
+ * Tells the Android app whether a video is playing in the player (so leaving the app floats it) and how big the
+ * picture is. Never throws.
+ */
+export function nativeSetPip(active: boolean, width: number, height: number, e: PlayerEnv = env()): void {
+  if (!e.android) return;
+  call('setPip', [{ active, ...pipSize(width, height) }], e);
+}
+
+/** Floats the video now (the button). Resolves whether the app went to picture-in-picture. Never throws or rejects. */
+export async function nativeEnterPip(e: PlayerEnv = env()): Promise<boolean> {
+  try {
+    if (!e.android) return false;
+    const r = (await call('enterPip', [], e)) as { ok?: unknown } | undefined;
+    return !!r && r.ok === true;
+  } catch {
+    return false;
+  }
+}
+
+/** What the app tells about its floating window: `inPip`, and `dismissed` when it was closed instead of expanded. */
+export interface NativePipEvent {
+  inPip: boolean;
+  dismissed: boolean;
+}
+
+/** Listens to the floating window of the Android app. Returns the unsubscribe function. Never throws. */
+export function onNativePipChange(cb: (ev: NativePipEvent) => void, e: PlayerEnv = env()): () => void {
+  let off = false;
+  let handle: unknown;
+  try {
+    const p = e.android ? pluginOf(e) : null;
+    if (!p || typeof p.addListener !== 'function') return () => undefined;
+    const listener = (data: { inPip?: boolean; dismissed?: boolean } | undefined) => {
+      if (off) return;
+      cb({ inPip: !!data && data.inPip === true, dismissed: !!data && data.dismissed === true });
+    };
+    const pending = Promise.resolve(p.addListener('pipChange', listener));
+    pending.then(
+      (h) => {
+        handle = h;
+        if (off) release(h);
+      },
+      () => undefined,
+    );
+  } catch {
+    return () => undefined;
+  }
+  return () => {
+    off = true;
+    if (handle) release(handle);
+  };
+}
+
+function release(h: unknown): void {
+  try {
+    const r = h && typeof (h as { remove?: () => unknown }).remove === 'function' ? (h as { remove: () => unknown }).remove() : undefined;
+    if (r && typeof (r as Promise<unknown>).catch === 'function') (r as Promise<unknown>).catch(() => undefined);
+  } catch {
+    // Already gone.
+  }
 }
