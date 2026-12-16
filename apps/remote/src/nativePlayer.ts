@@ -67,14 +67,49 @@ function call(name: keyof PlayerPlugin, args: unknown[], e: PlayerEnv): unknown 
   }
 }
 
-/** Turns the real screen to landscape or portrait (both landscape sides). Never throws. */
+/** How long the iPhone app waits for the turn back to portrait before it lets the screen follow the phone. */
+export const IOS_UNLOCK_DELAY_MS = 1000;
+
+let unlockTimer: ReturnType<typeof setTimeout> | null = null;
+
+function cancelPendingUnlock(): void {
+  if (unlockTimer !== null) {
+    clearTimeout(unlockTimer);
+    unlockTimer = null;
+  }
+}
+
+/** Cancels a pending delayed unlock (tests). */
+export function resetNativeOrientationTimer(): void {
+  cancelPendingUnlock();
+}
+
+/** Turns the real screen to landscape or portrait (both landscape sides). Cancels a pending unlock. Never throws. */
 export function nativeLockOrientation(kind: OrientationKind, e: PlayerEnv = env()): void {
+  cancelPendingUnlock();
   call('lockOrientation', [{ orientation: kind }], e);
 }
 
-/** Lets the screen follow the phone again. Never throws. */
+/**
+ * Lets the screen follow the phone again. iOS does not turn back by itself when the lock ends (the screen stays
+ * landscape, especially with the rotation lock on), so the iPhone app first locks to portrait and unlocks after
+ * `IOS_UNLOCK_DELAY_MS`. Android unlocks directly. Never throws.
+ */
 export function nativeUnlockOrientation(e: PlayerEnv = env()): void {
-  call('unlockOrientation', [], e);
+  try {
+    cancelPendingUnlock();
+    if (e.native && !e.android && pluginOf(e)) {
+      call('lockOrientation', [{ orientation: 'portrait' }], e);
+      unlockTimer = setTimeout(() => {
+        unlockTimer = null;
+        call('unlockOrientation', [], e);
+      }, IOS_UNLOCK_DELAY_MS);
+      return;
+    }
+    call('unlockOrientation', [], e);
+  } catch {
+    // Nothing to do.
+  }
 }
 
 /** The screen brightness 0..1, or null when it cannot be read. Never throws or rejects. */
