@@ -1,5 +1,7 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  IOS_UNLOCK_DELAY_MS,
+  resetNativeOrientationTimer,
   hasNativePlayer,
   nativeEnterPip,
   nativePipSupported,
@@ -48,7 +50,7 @@ describe('native player calls', () => {
     const p = plugin();
     const e = envOf(p);
     nativeLockOrientation('landscape', e);
-    nativeUnlockOrientation(e);
+    nativeUnlockOrientation({ ...e, android: true });
     nativeSetBrightness(1.5, e);
     nativeSetBrightness(Number.NaN, e);
     nativeRestoreBrightness(e);
@@ -81,6 +83,61 @@ describe('native player calls', () => {
     const p = plugin();
     p.getBrightness = vi.fn(() => Promise.resolve({ value: 'x' as unknown as number }));
     expect(await nativeGetBrightness(envOf(p))).toBeNull();
+  });
+});
+
+describe('native orientation unlock', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    resetNativeOrientationTimer();
+  });
+  afterEach(() => {
+    resetNativeOrientationTimer();
+    vi.useRealTimers();
+  });
+
+  it('iPhone: turns upright first, unlocks after the delay', () => {
+    const p = plugin();
+    nativeUnlockOrientation(envOf(p));
+    expect(p.lockOrientation).toHaveBeenCalledWith({ orientation: 'portrait' });
+    expect(p.unlockOrientation).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(IOS_UNLOCK_DELAY_MS - 1);
+    expect(p.unlockOrientation).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(p.unlockOrientation).toHaveBeenCalledTimes(1);
+  });
+  it('Android: unlocks at once without a portrait lock', () => {
+    const p = plugin();
+    nativeUnlockOrientation({ ...envOf(p), android: true });
+    expect(p.unlockOrientation).toHaveBeenCalledTimes(1);
+    expect(p.lockOrientation).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(IOS_UNLOCK_DELAY_MS * 2);
+    expect(p.unlockOrientation).toHaveBeenCalledTimes(1);
+  });
+  it('a lock during the delay cancels the pending unlock', () => {
+    const p = plugin();
+    const e = envOf(p);
+    nativeUnlockOrientation(e);
+    nativeLockOrientation('landscape', e);
+    vi.advanceTimersByTime(IOS_UNLOCK_DELAY_MS * 2);
+    expect(p.unlockOrientation).not.toHaveBeenCalled();
+    expect(p.lockOrientation).toHaveBeenLastCalledWith({ orientation: 'landscape' });
+  });
+  it('a second unlock restarts the delay, without double calls', () => {
+    const p = plugin();
+    const e = envOf(p);
+    nativeUnlockOrientation(e);
+    vi.advanceTimersByTime(IOS_UNLOCK_DELAY_MS - 100);
+    nativeUnlockOrientation(e);
+    vi.advanceTimersByTime(IOS_UNLOCK_DELAY_MS - 1);
+    expect(p.unlockOrientation).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(p.unlockOrientation).toHaveBeenCalledTimes(1);
+  });
+  it('does nothing without the plugin and never throws', () => {
+    expect(() => nativeUnlockOrientation(envOf(undefined))).not.toThrow();
+    expect(() => nativeUnlockOrientation({ native: false })).not.toThrow();
+    vi.advanceTimersByTime(IOS_UNLOCK_DELAY_MS);
   });
 });
 
