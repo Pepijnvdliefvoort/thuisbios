@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.16.2](https://github.com/Pepijnvdliefvoort/thuisbios/compare/v1.16.1...v1.16.2) (2026-12-16)
+
+
+### Bug Fixes
+
+* **remote:** turn the iPhone app back upright after the player ([#384](https://github.com/Pepijnvdliefvoort/thuisbios/issues/384)) ([8568c58](https://github.com/Pepijnvdliefvoort/thuisbios/commit/8568c58557efe1d798e789dc6000c6d80dbaecbb))
+
 ## [1.16.1](https://github.com/Pepijnvdliefvoort/thuisbios/compare/v1.16.0...v1.16.1) (2026-12-15)
 
 
