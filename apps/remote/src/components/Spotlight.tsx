@@ -11,6 +11,10 @@ import { Skeleton } from './Skeleton';
 /** Time a slide stays before the next one fades in. */
 const SLIDE_MS = 8000;
 
+/** Class for the text title: long names get a smaller size so the full title fits in a few lines. */
+const titleClass = (name: string, hasLogo: boolean): string =>
+  hasLogo ? 'sp-title has-logo' : name.length > 44 ? 'sp-title xlong' : name.length > 24 ? 'sp-title long' : 'sp-title';
+
 const reducedMotion = (): boolean => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /**
@@ -120,7 +124,7 @@ export function Spotlight({ items, pending }: { items: BaseItem[]; pending: bool
       <div class="sp-shade" />
       <div class="sp-content" key={current.Id}>
         <p class="sp-eyebrow">{isShow ? 'New series' : 'New movie'}</p>
-        <h2 class={logo ? 'sp-title has-logo' : 'sp-title'}>
+        <h2 class={titleClass(current.Name, !!logo)}>
           {logo ? (
             <img class="sp-logo" src={logo} alt={current.Name} draggable={false} onError={() => setNoLogo((l) => [...l, current.Id])} />
           ) : (
