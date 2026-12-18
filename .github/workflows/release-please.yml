@@ -115,6 +115,7 @@ jobs:
     permissions:
       contents: write
     uses: ./.github/workflows/ios.yml
+    secrets: inherit
     with:
       tag: ${{ needs.release-please.outputs.tag_name }}
 
