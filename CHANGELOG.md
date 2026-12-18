@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.16.4](https://github.com/Pepijnvdliefvoort/thuisbios/compare/v1.16.3...v1.16.4) (2026-12-18)
+
+
+### Bug Fixes
+
+* **mobile:** open the app offline so downloads can play ([#392](https://github.com/Pepijnvdliefvoort/thuisbios/issues/392)) ([2a5e829](https://github.com/Pepijnvdliefvoort/thuisbios/commit/2a5e829fc3a75e21ea82f5f3272c7ef0fbe09849))
+
 ## [1.16.3](https://github.com/Pepijnvdliefvoort/thuisbios/compare/v1.16.2...v1.16.3) (2026-12-17)
 
 
