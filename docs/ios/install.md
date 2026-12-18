@@ -13,8 +13,9 @@ Good to know first:
   runs out, as long as you open SideStore now and then.
 - A free Apple ID can have **3 such apps** at the same time, and SideStore counts as one.
 - You need your Windows PC **once**, to put SideStore on the iPhone.
-- The app opens only when it can reach your server (home Wi-Fi, or Tailscale on). Watching
-  downloads without internet still goes through the home-screen web app.
+- The app opens without internet only when you set `APP_BOUND_DOMAINS` (see
+  [Open the app offline](#open-the-app-offline)). Without it, it needs your server (home Wi-Fi, or
+  Tailscale on).
 - New iOS versions sometimes break SideStore for a while until it is updated. If refreshing stops
   working after an iOS update, check the [SideStore site](https://sidestore.io).
 
@@ -72,6 +73,20 @@ The PC is no longer needed after this.
 - **Change the server address:** the start screen shows **Change address** briefly on each launch
   while it connects, and also when the server can't be reached. Tap it, enter the new address and
   tap **Connect**. Use the Thuisbios address, not the Jellyfin one (usually the one with `:8920`).
+
+## Open the app offline
+
+To watch downloads in airplane mode, iOS must allow the app's web view to use the server's service
+worker. That works only for domains named in the app at build time. In the GitHub repository, add
+the secret `APP_BOUND_DOMAINS` (Settings > Secrets and variables > Actions) with your server host
+name, for example `server.example.com`. Separate several names with commas, at most 7.
+
+For a Tailscale name also add the tailnet part, because WebKit may match on the registrable
+domain: `myserver.tailXXXX.ts.net,tailXXXX.ts.net`.
+
+The next release `.ipa` then contains these names, so anyone who can download the release can read
+them. Install the new `.ipa` as in step 2. Without the secret the app is built as
+before and needs the server to start.
 
 ## Picture-in-picture
 
