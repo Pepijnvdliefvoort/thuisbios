@@ -12,6 +12,14 @@ Thuisbios server once (for example `https://server.tailnet.ts.net` or `http://19
 and then navigates the web view to it, so the app updates together with the server and the same-origin relay
 keeps working. Open `index.html?change` to show the address form again.
 
+Offline start: when the server does not answer, the start page opens it anyway, because the hosted app's service
+worker can serve the app shell and the downloads. It stores `thuisbios.offlineTry` first. If the load fails,
+`server.errorPath` (`index.html`) brings the web view back to the start page, which sees a mark younger than 10 s
+and shows the error view instead of looping. Android supports service workers as is. On iOS the CI build adds
+`WKAppBoundDomains` (and `ios.limitsNavigationsToAppBoundDomains`) from the `APP_BOUND_DOMAINS` secret in
+`scripts/build-ipa.sh`; without the secret the iOS app still needs the server to start
+([docs/ios/install.md](../../docs/ios/install.md)).
+
 The web view user agent carries the marker `ThuisbiosApp` (set per platform in `capacitor.config.json`), which
 the web app uses to detect the native app.
 
