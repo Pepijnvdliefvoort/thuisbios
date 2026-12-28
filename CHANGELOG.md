@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.16.5](https://github.com/Pepijnvdliefvoort/thuisbios/compare/v1.16.4...v1.16.5) (2026-12-28)
+
+
+### Bug Fixes
+
+* **remote:** play the file's default audio track on the phone ([#401](https://github.com/Pepijnvdliefvoort/thuisbios/issues/401)) ([8854224](https://github.com/Pepijnvdliefvoort/thuisbios/commit/8854224684c9d927e6c131676845039eb898c0a5))
+
 ## [1.16.4](https://github.com/Pepijnvdliefvoort/thuisbios/compare/v1.16.3...v1.16.4) (2026-12-18)
 
 
