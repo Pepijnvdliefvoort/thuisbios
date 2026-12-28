@@ -12,13 +12,13 @@
     "icons": "node scripts/make-icon.mjs && node scripts/make-android-icons.mjs"
   },
   "devDependencies": {
-    "@capacitor/cli": "^9.1.1"
+    "@capacitor/cli": "^9.2.0"
   },
   "dependencies": {
     "@capacitor/android": "^9.1.1",
     "@capacitor/core": "^9.0.0",
     "@capacitor/haptics": "^9.0.0",
-    "@capacitor/ios": "^9.0.0",
+    "@capacitor/ios": "^9.2.0",
     "@capacitor/status-bar": "^9.0.2"
   }
 }

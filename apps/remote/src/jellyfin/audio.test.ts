@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { audioLabel, defaultAudioIndex, listAudio, pickInitialAudio } from './audio';
+import { audioLabel, defaultAudioIndex, enableAudioTrack, listAudio, pickInitialAudio } from './audio';
 import type { MediaSource } from './types';
 
 const source: MediaSource = {
@@ -54,5 +54,43 @@ describe('pickInitialAudio', () => {
     expect(pickInitialAudio(list, '')).toBeNull();
     expect(pickInitialAudio(list, 'spa')).toBeNull();
     expect(pickInitialAudio(list, 'eng')).toBeNull();
+  });
+});
+
+describe('pickInitialAudio with a differing server default', () => {
+  const list = listAudio(source);
+  it('asks for the file default when no remembered language applies', () => {
+    expect(pickInitialAudio(list, null, 2)).toBe(1);
+    expect(pickInitialAudio(list, 'spa', 2)).toBe(1);
+    expect(pickInitialAudio(list, 'eng', 2)).toBe(1);
+  });
+  it('still follows the remembered language', () => {
+    expect(pickInitialAudio(list, 'nld', 2)).toBe(2);
+  });
+  it('asks nothing when the server agrees, says nothing or there is one track', () => {
+    expect(pickInitialAudio(list, null, 1)).toBeNull();
+    expect(pickInitialAudio(list, null, undefined)).toBeNull();
+    expect(pickInitialAudio(list.slice(0, 1), null, 2)).toBeNull();
+    expect(pickInitialAudio([], null, 2)).toBeNull();
+  });
+});
+
+describe('enableAudioTrack', () => {
+  const list = listAudio(source);
+  const native = (...on: boolean[]) => on.map((enabled) => ({ enabled }));
+  it('enables only the track at the position of the stream', () => {
+    const tracks = native(true, false, false);
+    enableAudioTrack(tracks, list, 2);
+    expect(tracks.map((t) => t.enabled)).toEqual([false, true, false]);
+  });
+  it('leaves the browser alone when the lists do not line up or the index is unknown', () => {
+    const short = native(false, true);
+    enableAudioTrack(short, list, 1);
+    expect(short.map((t) => t.enabled)).toEqual([false, true]);
+    const tracks = native(false, true, false);
+    enableAudioTrack(tracks, list, 9);
+    enableAudioTrack(tracks, list, null);
+    enableAudioTrack(undefined, list, 1);
+    expect(tracks.map((t) => t.enabled)).toEqual([false, true, false]);
   });
 });

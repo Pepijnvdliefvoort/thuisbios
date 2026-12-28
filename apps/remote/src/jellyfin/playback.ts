@@ -14,6 +14,8 @@ export interface StreamParams {
   playSessionId?: string;
   /** A non-default audio stream was chosen: the original file cannot be played as is, so DirectPlay is skipped. */
   audioStreamIndex?: number;
+  /** Asks a server-made stream for this audio stream without ruling out DirectPlay (it is the file's default track). */
+  pinAudioStreamIndex?: number;
   /** An image subtitle to burn in (Jellyfin stream index): only a transcode can do that. Missing or -1 for none. */
   subtitleStreamIndex?: number;
   /** Picture size cap chosen in the player; a transcode URL without MaxHeight/MaxWidth gets them added. */
@@ -46,6 +48,7 @@ export function buildStaticUrl(source: MediaSource, params: StreamParams): strin
  */
 export function selectPlayMethod(source: MediaSource, params: StreamParams): PlaySelection | null {
   const audio = params.audioStreamIndex;
+  const pin = params.pinAudioStreamIndex;
   const sub = params.subtitleStreamIndex !== undefined ? params.subtitleStreamIndex : -1;
   // Burning in subtitles re-encodes the picture: only the transcode can do that.
   if (sub >= 0 && source.TranscodingUrl) return transcodeSelection(source.TranscodingUrl, source, audio, sub, params);
@@ -62,7 +65,7 @@ export function selectPlayMethod(source: MediaSource, params: StreamParams): Pla
   if (source.SupportsDirectStream) {
     return {
       method: 'DirectStream',
-      url: source.DirectStreamUrl ? withSubtitleStreamIndex(source.DirectStreamUrl, sub) : buildStaticUrl(source, params),
+      url: source.DirectStreamUrl ? pinned(withSubtitleStreamIndex(source.DirectStreamUrl, sub), pin) : buildStaticUrl(source, params),
       hls: false,
     };
   }
@@ -71,13 +74,17 @@ export function selectPlayMethod(source: MediaSource, params: StreamParams): Pla
   return null;
 }
 
+function pinned(url: string, audio: number | undefined): string {
+  return audio === undefined ? url : withAudioStreamIndex(url, audio);
+}
+
 function transcodeSelection(url: string, source: MediaSource, audio: number | undefined, sub: number, params: StreamParams): PlaySelection {
   const hls = source.TranscodingSubProtocol === 'hls' || /\.m3u8(\?|$)/i.test(url);
   const subUrl = withSubtitleStreamIndex(url, sub);
   // Burned-in subtitles always re-encode; otherwise copy only when allowed.
   const copyUrl = params.allowVideoStreamCopy === true && sub < 0 ? subUrl : withNoVideoStreamCopy(subUrl);
   const withSub = withMaxSize(copyUrl, params.maxHeight, params.maxWidth);
-  return { method: 'Transcode', url: audio === undefined ? withSub : withAudioStreamIndex(withSub, audio), hls };
+  return { method: 'Transcode', url: pinned(withSub, audio !== undefined ? audio : params.pinAudioStreamIndex), hls };
 }
 
 /**
