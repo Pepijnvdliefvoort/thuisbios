@@ -49,6 +49,22 @@ describe('selectPlayMethod', () => {
     });
   });
 
+  it('asks server-made streams for a pinned audio stream without skipping direct play', () => {
+    const all: MediaSource = {
+      ...base,
+      SupportsDirectPlay: true,
+      SupportsDirectStream: true,
+      DirectStreamUrl: '/Videos/x/stream.mp4?a=b',
+      TranscodingUrl: '/videos/item1/master.m3u8?AudioStreamIndex=2',
+    };
+    const pin = { ...params, pinAudioStreamIndex: 1 };
+    expect(selectPlayMethod(all, pin)?.method).toBe('DirectPlay');
+    expect(selectPlayMethod({ ...all, SupportsDirectPlay: false }, pin)?.url).toBe('/Videos/x/stream.mp4?a=b&AudioStreamIndex=1');
+    expect(selectPlayMethod({ ...all, SupportsDirectPlay: false, SupportsDirectStream: false }, pin)?.url).toBe(
+      '/videos/item1/master.m3u8?AllowVideoStreamCopy=false&AudioStreamIndex=1',
+    );
+  });
+
   it('falls back to the default order when the server offers no remux for a chosen audio stream', () => {
     expect(selectPlayMethod({ ...base, SupportsDirectPlay: true }, { ...params, audioStreamIndex: 3 })?.method).toBe('DirectPlay');
   });

@@ -8,7 +8,7 @@ import { NextEpisodeCard } from '../components/NextEpisodeCard';
 import { useApp } from '../context';
 import { exitLandscapeFullscreen, lockOrientation, supportsElementFullscreen } from '../fullscreen';
 import { artUrl } from '../jellyfin/art';
-import { defaultAudioIndex, listAudio, pickInitialAudio } from '../jellyfin/audio';
+import { defaultAudioIndex, enableAudioTrack, listAudio, pickInitialAudio, type NativeAudioTracks } from '../jellyfin/audio';
 import { useMediaSession } from '../mediaSession';
 import { isNativeApp } from '../nativeApp';
 import { hasNativePlayer, nativeEnterPip, nativeGetBrightness, nativePipSupported, nativeRestoreBrightness, nativeSetBrightness, nativeSetPip, onNativePipChange } from '../nativePlayer';
@@ -122,6 +122,8 @@ interface Loaded {
  * Audio: a browser cannot pick another audio stream out of a file, so a switch asks for PlaybackInfo again with
  * AudioStreamIndex (and direct play off, so the server remuxes or transcodes) and restarts the stream at the
  * current position. The old play session reports Stopped and the new one Started, as for any new stream.
+ * The file's default track is the exception: it keeps direct play possible. When the server would pick another
+ * track (the user's language preference), the first answer asks again for the file's default.
  *
  * Subtitles: text tracks are drawn by us (WebVTT) and never need a new stream. PlaybackInfo always asks for
  * SubtitleStreamIndex=-1, or else Jellyfin burns in the item's default track (it only honours the audio and
@@ -339,6 +341,8 @@ export function Player({
   const [copyOk, setCopyOk] = useState(() => videoCopyAllowed({ nativeHls: browserPlaysHlsNatively(), textSubtitleOn: loadSubtitleLang() !== '' }));
   const restartTicks = useRef(startTicks);
   const picked = useRef(false);
+  /** The file's default audio track, known after the first answer: asking for it keeps direct play possible. */
+  const fileAudio = useRef<number | null>(null);
   const [qualitySel, setQualitySel] = useState<QualityId>(sessionQuality);
   /** The source's own level, known after the first answer; a chosen level at or above it means the original. */
   const srcLevel = useRef<number | null>(null);
@@ -870,7 +874,7 @@ export function Player({
           startTicks: restartTicks.current,
           audioStreamIndex: audioSel === null ? undefined : audioSel,
           subtitleStreamIndex: probe ? null : burnSel === null ? undefined : burnSel,
-          directPlay: audioSel === null && burnSel === null && !lowered ? undefined : false,
+          directPlay: (audioSel === null || audioSel === fileAudio.current) && burnSel === null && !lowered ? undefined : false,
           allowVideoStreamCopy: copyOk,
         });
       })
@@ -891,7 +895,8 @@ export function Player({
         // stream URL may burn in the server's default subtitle track.
         if (source && !picked.current) {
           picked.current = true;
-          const want = audioSel === null ? pickInitialAudio(audio, loadAudioChoice(subtitleChoiceKey(item))) : null;
+          fileAudio.current = defaultAudio;
+          const want = audioSel === null ? pickInitialAudio(audio, loadAudioChoice(subtitleChoiceKey(item)), source.DefaultAudioStreamIndex) : null;
           const subs = listSubtitles(source);
           const sel = initialSubtitle(subs, item, source.DefaultSubtitleStreamIndex);
           setSubSel(sel);
@@ -921,6 +926,7 @@ export function Player({
             deviceId: getDeviceId(),
             playSessionId: info.PlaySessionId,
             audioStreamIndex: audioSel !== null && audioSel !== defaultAudio ? audioSel : undefined,
+            pinAudioStreamIndex: audioSel !== null && audioSel === defaultAudio ? audioSel : undefined,
             subtitleStreamIndex: burnSel === null ? undefined : burnSel,
             allowVideoStreamCopy: copyOk,
             maxHeight: fixed && fixed.maxHeight ? fixed.maxHeight : undefined,
@@ -1055,6 +1061,11 @@ export function Player({
       started = true;
     };
     el.addEventListener('playing', onStarted);
+    const selectAudio = () => {
+      const native = (el as HTMLVideoElement & { audioTracks?: NativeAudioTracks }).audioTracks;
+      enableAudioTrack(native, listAudio(loaded.source), loaded.audioIndex);
+    };
+    if (loaded.selection.method === 'DirectPlay') el.addEventListener('loadedmetadata', selectAudio, { once: true });
     const fail = () => {
       if (destroyed) return;
       if (shouldRetrySafe({ safe, started })) {
@@ -1111,6 +1122,7 @@ export function Player({
       el.removeEventListener('loadedmetadata', onMeta);
       el.removeEventListener('error', onError);
       el.removeEventListener('playing', onStarted);
+      el.removeEventListener('loadedmetadata', selectAudio);
       if (hls) hls.destroy();
     };
   }, [loaded, isLocal, safe]);

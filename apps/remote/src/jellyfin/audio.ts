@@ -41,13 +41,34 @@ export function defaultAudioIndex(list: AudioTrack[]): number | null {
 }
 
 /**
- * Stream index of the audio to ask for: the first track in the remembered language, or null to keep the
- * server's choice (no language remembered, none matches, or the match already is the default).
+ * Stream index of the audio to ask for: the first track in the remembered language. Else the file's default track
+ * when the server would pick another one (`serverDefault`, from the user's language preference): a direct-playing
+ * browser plays the file default, a server-made stream would not. Null keeps the server's choice.
  */
-export function pickInitialAudio(list: AudioTrack[], lang: string | null): number | null {
-  if (!lang) return null;
-  const want = lang.toLowerCase();
-  const hit = list.filter((t) => t.lang.toLowerCase() === want)[0];
-  if (!hit || hit.index === defaultAudioIndex(list)) return null;
-  return hit.index;
+export function pickInitialAudio(list: AudioTrack[], lang: string | null, serverDefault?: number): number | null {
+  const def = defaultAudioIndex(list);
+  const want = (lang || '').toLowerCase();
+  const hit = want ? list.filter((t) => t.lang.toLowerCase() === want)[0] : undefined;
+  if (hit && hit.index !== def) return hit.index;
+  if (list.length < 2 || serverDefault === undefined || serverDefault === def) return null;
+  return def;
+}
+
+/** The part of Safari's `video.audioTracks` we use (missing from the TypeScript DOM typings). */
+export interface NativeAudioTracks {
+  length: number;
+  [i: number]: { enabled: boolean };
+}
+
+/**
+ * Safari picks an audio track of a direct-played file itself (by system language): enable only the one at the
+ * position of stream `index`. Does nothing when the browser's list does not line up with `list`.
+ */
+export function enableAudioTrack(native: NativeAudioTracks | undefined, list: AudioTrack[], index: number | null): void {
+  if (!native || native.length < 2 || native.length !== list.length) return;
+  const at = list.map((t) => t.index).indexOf(index as number);
+  if (at < 0) return;
+  // Enable first, so there is never a moment without an audio track.
+  native[at].enabled = true;
+  for (let i = 0; i < native.length; i++) if (i !== at && native[i].enabled) native[i].enabled = false;
 }
