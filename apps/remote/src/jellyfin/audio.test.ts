@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { audioLabel, defaultAudioIndex, enableAudioTrack, listAudio, pickInitialAudio } from './audio';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { audioLabel, browserPicksOwnAudio, defaultAudioIndex, listAudio, pickInitialAudio } from './audio';
 import type { MediaSource } from './types';
 
 const source: MediaSource = {
@@ -75,22 +75,21 @@ describe('pickInitialAudio with a differing server default', () => {
   });
 });
 
-describe('enableAudioTrack', () => {
-  const list = listAudio(source);
-  const native = (...on: boolean[]) => on.map((enabled) => ({ enabled }));
-  it('enables only the track at the position of the stream', () => {
-    const tracks = native(true, false, false);
-    enableAudioTrack(tracks, list, 2);
-    expect(tracks.map((t) => t.enabled)).toEqual([false, true, false]);
-  });
-  it('leaves the browser alone when the lists do not line up or the index is unknown', () => {
-    const short = native(false, true);
-    enableAudioTrack(short, list, 1);
-    expect(short.map((t) => t.enabled)).toEqual([false, true]);
-    const tracks = native(false, true, false);
-    enableAudioTrack(tracks, list, 9);
-    enableAudioTrack(tracks, list, null);
-    enableAudioTrack(undefined, list, 1);
-    expect(tracks.map((t) => t.enabled)).toEqual([false, true, false]);
+describe('browserPicksOwnAudio', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it('is true only when media elements expose audioTracks', () => {
+    vi.stubGlobal('HTMLMediaElement', undefined);
+    expect(browserPicksOwnAudio()).toBe(false);
+    vi.stubGlobal('HTMLMediaElement', class {});
+    expect(browserPicksOwnAudio()).toBe(false);
+    vi.stubGlobal(
+      'HTMLMediaElement',
+      class {
+        get audioTracks() {
+          return [];
+        }
+      },
+    );
+    expect(browserPicksOwnAudio()).toBe(true);
   });
 });
