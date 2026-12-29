@@ -54,21 +54,12 @@ export function pickInitialAudio(list: AudioTrack[], lang: string | null, server
   return def;
 }
 
-/** The part of Safari's `video.audioTracks` we use (missing from the TypeScript DOM typings). */
-export interface NativeAudioTracks {
-  length: number;
-  [i: number]: { enabled: boolean };
-}
-
 /**
- * Safari picks an audio track of a direct-played file itself (by system language): enable only the one at the
- * position of stream `index`. Does nothing when the browser's list does not line up with `list`.
+ * True where the browser picks the audio track of a direct-played multi-audio file itself (Safari and iOS WKWebView,
+ * by system language, ignoring the file's default flag), so the server has to make a stream with the wanted track.
+ * Only those expose `audioTracks` by default (Chrome and Firefox do not), and iOS does not reliably honour enabling
+ * one of them, hence the check instead of switching tracks on the video element.
  */
-export function enableAudioTrack(native: NativeAudioTracks | undefined, list: AudioTrack[], index: number | null): void {
-  if (!native || native.length < 2 || native.length !== list.length) return;
-  const at = list.map((t) => t.index).indexOf(index as number);
-  if (at < 0) return;
-  // Enable first, so there is never a moment without an audio track.
-  native[at].enabled = true;
-  for (let i = 0; i < native.length; i++) if (i !== at && native[i].enabled) native[i].enabled = false;
+export function browserPicksOwnAudio(): boolean {
+  return typeof HTMLMediaElement !== 'undefined' && 'audioTracks' in HTMLMediaElement.prototype;
 }
