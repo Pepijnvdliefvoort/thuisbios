@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.16.6](https://github.com/Pepijnvdliefvoort/thuisbios/compare/v1.16.5...v1.16.6) (2026-12-29)
+
+
+### Bug Fixes
+
+* **remote:** always ask the server for the audio track in Safari ([#405](https://github.com/Pepijnvdliefvoort/thuisbios/issues/405)) ([05994c4](https://github.com/Pepijnvdliefvoort/thuisbios/commit/05994c4e80a7bf1a331f86374e20dd839f3db40e))
+
 ## [1.16.5](https://github.com/Pepijnvdliefvoort/thuisbios/compare/v1.16.4...v1.16.5) (2026-12-28)
 
 
