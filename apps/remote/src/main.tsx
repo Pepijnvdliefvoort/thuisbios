@@ -4,9 +4,11 @@ import { applyIosGlass } from './iosGlass';
 import { applyNativeAppClass } from './nativeApp';
 import { lockDocumentScroll } from './nativeScroll';
 import { trackViewportHeight } from './viewport';
+import { applyTheme, loadTheme } from './theme';
 import './styles.css';
 
 applyIosGlass();
+applyTheme(loadTheme());
 applyNativeAppClass();
 trackViewportHeight();
 lockDocumentScroll();

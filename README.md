@@ -68,6 +68,7 @@ Phone and desktop app (`apps/remote`):
   On desktop, Home opens with a full-width hero spotlight that shows picture previews of the other titles,
   and Resume watching cards show how much time is left.
   Posters and thumbnails show a blurred colour preview while the real image loads.
+- Five dark colour themes (Night blue by default, Starlight, Violet, Ocean and Graphite), picked in the account menu and remembered per device.
 - Details with cast and crew, seasons and episodes, watched marks, and title requests (with a notice on Home when a requested title arrives).
 - The details page of a film or episode shows its quality (resolution, HDR / Dolby Vision, 5.1 / Atmos), so you can see it without starting playback; episode lists show each episode's resolution.
 - My list: save movies and series for later from Details; they show as a row on Home (stored as Jellyfin favorites). The TV details page has the same button.
