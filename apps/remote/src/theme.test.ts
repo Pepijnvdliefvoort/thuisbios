@@ -37,14 +37,14 @@ describe('theme', () => {
   it('sets data-theme and the theme colour, and clears them for night', () => {
     applyTheme('graphite');
     expect(document.documentElement.getAttribute('data-theme')).toBe('graphite');
-    expect(themeColor()).toBe('#000000');
+    expect(themeColor()).toBe('#0e0e10');
     applyTheme('night');
     expect(document.documentElement.hasAttribute('data-theme')).toBe(false);
     expect(themeColor()).toBe('#07101a');
   });
 
-  it('matches the colours in styles.css', () => {
-    const css = readFileSync(resolve(__dirname, 'styles.css'), 'utf8');
+  it('matches the colours in the stylesheets', () => {
+    const css = ['styles.css', 'themes.css'].map((f) => readFileSync(resolve(__dirname, f), 'utf8')).join('\n');
     for (const t of THEMES) {
       const selector = t.id === 'night' ? ':root {' : `html[data-theme="${t.id}"] {`;
       const start = css.indexOf(selector);

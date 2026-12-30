@@ -1,8 +1,8 @@
 import { loadStoredTheme, saveStoredTheme } from './storage';
 
 /**
- * The visual themes, chosen per device. "night" is the default look (the :root variables in styles.css); the others
- * override those variables under html[data-theme="..."]. `bg` and `accent` repeat that theme's --bg and --accent for
+ * The visual themes, chosen per device. "night" is the default look (styles.css); the others
+ * override its variables and restyle parts under html[data-theme="..."] (themes.css). `bg` and `accent` repeat that theme's --bg and --accent for
  * the browser's theme colour and the picker's swatch.
  */
 export const THEMES = [
@@ -10,7 +10,7 @@ export const THEMES = [
   { id: 'starlight', label: 'Starlight', bg: '#090d24', accent: '#2f6be6' },
   { id: 'violet', label: 'Violet', bg: '#0a0614', accent: '#7c4ae8' },
   { id: 'ocean', label: 'Ocean', bg: '#0f171e', accent: '#1aa7ec' },
-  { id: 'graphite', label: 'Graphite', bg: '#000000', accent: '#f5f5f7' },
+  { id: 'graphite', label: 'Graphite', bg: '#0e0e10', accent: '#f5f5f7' },
 ] as const;
 
 export type ThemeId = (typeof THEMES)[number]['id'];

@@ -9,7 +9,7 @@
   --on-accent: #032420;
   --ok: #2ecc71;
   --radius: 10px;
-  /* Theme colours besides the ones above; every html[data-theme] block at the end of this block list overrides them. */
+  /* Theme colours besides the ones above; the html[data-theme] blocks in themes.css override them. */
   --bg-rgb: 7, 16, 26;          /* --bg for translucent scrims */
   --accent-rgb: 45, 212, 191;
   --muted-rgb: 143, 164, 184;
@@ -38,48 +38,6 @@
   color-scheme: dark;
 }
 
-/* Themes (theme.ts sets data-theme on <html>; "night" is the :root default). Keep --bg and --accent equal to theme.ts. */
-html[data-theme="starlight"] {
-  --bg: #090d24; --bg-rgb: 9, 13, 36;
-  --surface: #151a3b; --surface-2: #20264d;
-  --fg: #f9f9f9; --muted: #a9aec9; --muted-rgb: 169, 174, 201; --fg-soft: #ced2e6;
-  --accent: #2f6be6; --accent-rgb: 47, 107, 230; --accent-hover: #2862d6; --on-accent: #fff;
-  --radius: 12px;
-  --scrollbar: #2d355f; --surface-hover: #2a3160; --item-hover: #262d57; --loading-top: #10163a; --placeholder: #454d7a; --dot: #5a6296;
-  --glass-rgb: 21, 26, 59; --glass-dense-rgb: 13, 17, 43; --glass-row-solid: rgb(35, 41, 80); --glass-active-solid: rgb(50, 58, 108); --glass-text-muted: #c3c7de;
-  --card-edge: inset 0 0 0 2px rgba(249, 249, 249, 0.7), inset 0 0 18px rgba(107, 155, 255, 0.45);
-}
-html[data-theme="violet"] {
-  --bg: #0a0614; --bg-rgb: 10, 6, 20;
-  --surface: #160f26; --surface-2: #221838;
-  --fg: #f3effa; --muted: #a89cc0; --muted-rgb: 168, 156, 192; --fg-soft: #d2c9e4;
-  --accent: #7c4ae8; --accent-rgb: 124, 74, 232; --accent-hover: #6f3ddc; --on-accent: #fff;
-  --radius: 6px;
-  --scrollbar: #33264f; --surface-hover: #2e214a; --item-hover: #291d42; --loading-top: #130c22; --placeholder: #4b3d68; --dot: #655685;
-  --glass-rgb: 22, 15, 38; --glass-dense-rgb: 16, 10, 29; --glass-row-solid: rgb(37, 27, 59); --glass-active-solid: rgb(52, 38, 82); --glass-text-muted: #c6bcdc;
-}
-html[data-theme="ocean"] {
-  --bg: #0f171e; --bg-rgb: 15, 23, 30;
-  --surface: #1a242f; --surface-2: #25323f;
-  --fg: #f2f4f5; --muted: #8b9fab; --muted-rgb: 139, 159, 171; --fg-soft: #c8d3da;
-  --accent: #1aa7ec; --accent-rgb: 26, 167, 236; --accent-hover: #4fc0f5; --on-accent: #04141f;
-  --radius: 8px;
-  --scrollbar: #35475a; --surface-hover: #30404f; --item-hover: #2c3a49; --loading-top: #17212b; --placeholder: #465868; --dot: #5b6f80;
-  --glass-rgb: 26, 36, 47; --glass-dense-rgb: 18, 27, 36; --glass-row-solid: rgb(40, 53, 66); --glass-active-solid: rgb(53, 70, 86); --glass-text-muted: #b7c5cf;
-}
-html[data-theme="graphite"] {
-  --bg: #000000; --bg-rgb: 0, 0, 0;
-  --surface: #141414; --surface-2: #232323;
-  --fg: #f5f5f7; --muted: #9a9a9f; --muted-rgb: 154, 154, 159; --fg-soft: #cfcfd3;
-  --accent: #f5f5f7; --accent-rgb: 245, 245, 247; --accent-hover: #ffffff; --on-accent: #000;
-  --radius: 14px;
-  --scrollbar: #3a3a3c; --surface-hover: #303032; --item-hover: #2a2a2c; --loading-top: #0e0e0f; --placeholder: #48484a; --dot: #636366;
-  --glass-rgb: 28, 28, 30; --glass-dense-rgb: 18, 18, 20; --glass-row-solid: rgb(44, 44, 46); --glass-active-solid: rgb(58, 58, 60); --glass-text-muted: #c7c7cc;
-}
-/* Starlight: a soft vertical gradient on phones. It starts as the solid --bg, so the top edge and the header stay one colour. */
-@media not all and (min-width: 900px) and (hover: hover) and (pointer: fine) {
-  html[data-theme="starlight"] .shell { background: linear-gradient(to bottom, var(--bg) 50%, #141b46 100%); }
-}
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 /* iOS Home Screen apps: (1) the system blur covers the status bar plus ~40pt below it, so --top-clear keeps UI out of that band; (2) the page is ~status-bar-height shorter than the screen until it is screen-tall, so html gets a min-height (capped, so it never scrolls when the inset is 0). */
 @media (display-mode: standalone) { :root { --top-clear: 40px; } html { min-height: min(100lvh, calc(100% + env(safe-area-inset-top))); } }
@@ -980,11 +938,6 @@ html.native-pip .player-stage .player-subs span { font-size: 12px; }
 }
 .pcu-chip:active { transform: scale(0.96); }
 .pcu-chip.on { color: var(--accent); }
-/* Graphite's accent is as white as the text, so "on" also needs a fill (phone layout; the desktop player has a dot). */
-@media not all and (min-width: 900px) and (hover: hover) and (pointer: fine) {
-  html[data-theme="graphite"] .pc-cc.on,
-  html[data-theme="graphite"] .pcu-chip.on { background: var(--accent); color: var(--on-accent); }
-}
 .pc-up .pc-backdrop { z-index: 5; background: rgba(0, 0, 0, 0.5); }
 .pc-up .pc-panel {
   z-index: 6; left: 0; right: 0; bottom: 0; min-width: 0; max-width: none; max-height: 60cqh; padding: 8px 8px calc(var(--st-b) + 10px);

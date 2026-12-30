@@ -16,6 +16,10 @@
     "jellyfin:setup": "node scripts/jellyfin-setup.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "^6.0.2",
+    "@fontsource-variable/nunito-sans": "^6.0.2",
+    "@fontsource-variable/open-sans": "^6.0.2",
+    "@fontsource-variable/sora": "^6.0.2",
     "blurhash": "^2.0.5",
     "hls.js": "^1.7.4",
     "jsqr": "^1.4.0",
