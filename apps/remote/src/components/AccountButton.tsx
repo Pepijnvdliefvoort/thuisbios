@@ -4,11 +4,12 @@ import { initialOf, serverHost } from '../accountMenu';
 import { hapticTap } from '../haptics';
 import { LONG_PRESS_MS, movedTooFar, type Point } from '../longPress';
 import { Avatar, ConfirmButton, MenuButton, MenuSheet } from './MenuSheet';
+import { ThemePicker } from './ThemePicker';
 
 const WAVE_MS = 600;
 
 /**
- * Header avatar that opens the Account sheet: who is signed in, on which server, and Sign out.
+ * Header avatar that opens the Account sheet: who is signed in, on which server, the theme and Sign out.
  * Holding the avatar shows or hides the private library on this device. There is no visible switch,
  * so the menu does not tell anyone the library exists. Feedback is visible around a fingertip: a ring fills around
  * the avatar while the hold runs, and a wave leaves the avatar when it fires (outward = shown, inward = hidden).
@@ -121,6 +122,7 @@ export function AccountButton({ onSignOut }: { onSignOut: () => void }) {
               }}
             />
           ) : null}
+          <ThemePicker />
           <ConfirmButton
             label="Sign out"
             icon="signout"

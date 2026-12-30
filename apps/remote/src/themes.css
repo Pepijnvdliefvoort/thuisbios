@@ -1,0 +1,413 @@
+/* ==========================================================================
+   Themes. theme.ts sets data-theme on <html>; "night" is the default (the :root variables in styles.css) and nothing in
+   this file matches it. One section per theme: colours, font, then the parts that give it its own look.
+   - Every selector starts with html[data-theme="..."], so it outranks the base rules and the iOS glass rules.
+   - "Phone" blocks use the complement of DESKTOP_QUERY (useDesktop.ts), "desktop" blocks the query itself.
+   - Keep --bg and --accent equal to theme.ts (theme.test.ts checks this).
+   - Fonts are OFL, latin subset only; the browser fetches one only when its theme uses it.
+   ========================================================================== */
+
+@font-face { font-family: 'Nunito Sans Variable'; font-style: normal; font-display: swap; font-weight: 200 1000; src: url('@fontsource-variable/nunito-sans/files/nunito-sans-latin-wght-normal.woff2') format('woff2-variations'); }
+@font-face { font-family: 'Sora Variable'; font-style: normal; font-display: swap; font-weight: 100 800; src: url('@fontsource-variable/sora/files/sora-latin-wght-normal.woff2') format('woff2-variations'); }
+@font-face { font-family: 'Open Sans Variable'; font-style: normal; font-display: swap; font-weight: 300 800; src: url('@fontsource-variable/open-sans/files/open-sans-latin-wght-normal.woff2') format('woff2-variations'); }
+@font-face { font-family: 'Inter Variable'; font-style: normal; font-display: swap; font-weight: 100 900; src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2-variations'); }
+
+
+/* ==========================================================================
+   Starlight: friendly and a little magical. Deep blue with a glow low on the screen, rounded type, cards that light up,
+   spaced uppercase buttons, a solid bar with a dot under the active tab.
+   ========================================================================== */
+html[data-theme="starlight"] {
+  --bg: #090d24; --bg-rgb: 9, 13, 36;
+  --surface: #151a3b; --surface-2: #20264d;
+  --fg: #f9f9f9; --muted: #a9aec9; --muted-rgb: 169, 174, 201; --fg-soft: #ced2e6;
+  --accent: #2f6be6; --accent-rgb: 47, 107, 230; --accent-hover: #3f7cf5; --on-accent: #fff;
+  --radius: 10px;
+  --scrollbar: #2d355f; --surface-hover: #2a3160; --item-hover: #262d57; --loading-top: #10163a; --placeholder: #454d7a; --dot: #5a6296;
+  --glass-rgb: 21, 26, 59; --glass-dense-rgb: 13, 17, 43; --glass-row-solid: rgb(35, 41, 80); --glass-active-solid: rgb(50, 58, 108); --glass-text-muted: #c3c7de;
+  --card-edge: inset 0 0 0 1px rgba(255, 255, 255, 0.85);
+  --bar-bg: #111a48;
+}
+html[data-theme="starlight"] body { font-family: 'Nunito Sans Variable', system-ui, sans-serif; }
+
+html[data-theme="starlight"] .row h2,
+html[data-theme="starlight"] .cast h2,
+html[data-theme="starlight"] .episodes h2 { font-size: 16px; font-weight: 600; letter-spacing: 0.01em; }
+html[data-theme="starlight"] .card-title { font-weight: 600; }
+html[data-theme="starlight"] .card-art,
+html[data-theme="starlight"] .skel-art,
+html[data-theme="starlight"] .ep-art { border-radius: 10px; }
+
+html[data-theme="starlight"] .btn.primary,
+html[data-theme="starlight"] .actions .btn.primary,
+html[data-theme="starlight"] .sp-btn,
+html[data-theme="starlight"] .skip-intro-overlay { border-radius: 6px; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 800; }
+html[data-theme="starlight"] .btn.primary { font-size: 14px; }
+/* The time left stays in normal case, so it fits on the button. */
+html[data-theme="starlight"] .btn-sub { text-transform: none; letter-spacing: 0; }
+html[data-theme="starlight"] .btn.secondary,
+html[data-theme="starlight"] .actions .btn,
+html[data-theme="starlight"] .restart-btn,
+html[data-theme="starlight"] .sheet-backdrop .sheet .btn { border-radius: 6px; }
+html[data-theme="starlight"] .sp-info { background: rgba(9, 13, 36, 0.6); border: 1px solid rgba(249, 249, 249, 0.7); }
+html[data-theme="starlight"] .sp-info:hover { background: #f9f9f9; color: #090d24; }
+html[data-theme="starlight"] .pill,
+html[data-theme="starlight"] .lib-btn,
+html[data-theme="starlight"] .lib-chip,
+html[data-theme="starlight"] .btn-small { border-radius: 6px; }
+html[data-theme="starlight"] .pill { border: 1px solid rgba(249, 249, 249, 0.18); }
+html[data-theme="starlight"] .pill.active { border-color: transparent; }
+html[data-theme="starlight"] .account-btn,
+html[data-theme="starlight"] .avatar { box-shadow: 0 0 0 2px rgba(249, 249, 249, 0.75); }
+html[data-theme="starlight"] .sheet-backdrop .sheet {
+  background: radial-gradient(ellipse 120% 70% at 50% 100%, rgba(47, 107, 230, 0.3), rgba(47, 107, 230, 0) 70%), var(--surface);
+  border: 1px solid rgba(249, 249, 249, 0.18); border-radius: 12px; -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+
+@media not all and (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  /* The glow sits low: the top edge and the header stay the one solid --bg. */
+  html[data-theme="starlight"] .shell { background: radial-gradient(ellipse 140% 55% at 50% 85%, rgba(52, 92, 214, 0.5), rgba(52, 92, 214, 0) 100%), var(--bg); }
+  html[data-theme="starlight"] .shell .tabbar button.active::after {
+    content: ''; position: absolute; left: 50%; bottom: 2px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%;
+    background: #5b9bff; box-shadow: 0 0 8px 2px rgba(91, 155, 255, 0.8);
+  }
+  html[data-theme="starlight"] .card:active .card-art { transform: scale(1.02); outline: 1px solid rgba(255, 255, 255, 0.9); outline-offset: -1px; }
+}
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  /* Laid over the page (not behind it), so the opaque spotlight leaves no seam; under the mini player and sheets. */
+  html[data-theme="starlight"] .shell::after {
+    content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 60%; z-index: 2; pointer-events: none;
+    background: radial-gradient(ellipse 70% 100% at 50% 100%, rgba(70, 115, 255, 0.18), rgba(70, 115, 255, 0) 100%);
+  }
+  html[data-theme="starlight"] .row h2,
+  html[data-theme="starlight"] .cast h2,
+  html[data-theme="starlight"] .episodes h2 { font-size: 20px; }
+  html[data-theme="starlight"] .card:hover .card-art,
+  html[data-theme="starlight"] .card-cell:hover .card-art,
+  html[data-theme="starlight"] .card-cell:focus-within .card-art {
+    transform: translateY(-5px) scale(1.05); box-shadow: 0 0 16px 1px rgba(255, 255, 255, 0.4);
+  }
+  html[data-theme="starlight"] .card-cell::before { transform: translateY(-5px) scale(1.05); }
+  html[data-theme="starlight"] .topbar-tabs button { text-transform: uppercase; letter-spacing: 0.1em; font-size: 13px; font-weight: 700; }
+  html[data-theme="starlight"] .topbar-tabs button::after { left: 50%; right: auto; width: 6px; height: 6px; margin-left: -3px; bottom: 0; border-radius: 50%; background: #5b9bff; transform: scale(0); }
+  html[data-theme="starlight"] .topbar-tabs button.active::after { transform: scale(1); }
+}
+
+
+/* ==========================================================================
+   Violet: bold and premium. Geometric type, big heavy row titles, sharp larger posters, purple-to-blue pill buttons,
+   purple-tinted art fades, a gradient line over the active tab.
+   ========================================================================== */
+html[data-theme="violet"] {
+  --bg: #0a0614; --bg-rgb: 10, 6, 20;
+  --surface: #160f26; --surface-2: #221838;
+  --fg: #f3effa; --muted: #a89cc0; --muted-rgb: 168, 156, 192; --fg-soft: #d2c9e4;
+  --accent: #7c4ae8; --accent-rgb: 124, 74, 232; --accent-hover: #8d5cf6; --on-accent: #fff;
+  --radius: 3px;
+  --scrollbar: #33264f; --surface-hover: #2e214a; --item-hover: #291d42; --loading-top: #130c22; --placeholder: #4b3d68; --dot: #655685;
+  --glass-rgb: 22, 15, 38; --glass-dense-rgb: 16, 10, 29; --glass-row-solid: rgb(37, 27, 59); --glass-active-solid: rgb(52, 38, 82); --glass-text-muted: #c6bcdc;
+  --grad: linear-gradient(90deg, #8b32f5, #3b6cf6);
+  --bar-bg: #110b20;
+}
+html[data-theme="violet"] body { font-family: 'Sora Variable', system-ui, sans-serif; }
+
+html[data-theme="violet"] .row h2,
+html[data-theme="violet"] .cast h2,
+html[data-theme="violet"] .episodes h2 { font-size: 22px; font-weight: 800; letter-spacing: -0.035em; }
+html[data-theme="violet"] .details h1,
+html[data-theme="violet"] .sp-title { font-weight: 800; letter-spacing: -0.04em; }
+html[data-theme="violet"] .row + .row { border-top: 1px solid rgba(160, 130, 255, 0.16); padding-top: 16px; }
+html[data-theme="violet"] .card-art,
+html[data-theme="violet"] .skel-art,
+html[data-theme="violet"] .ep-art,
+html[data-theme="violet"] .poster,
+html[data-theme="violet"] .card-cell::before,
+html[data-theme="violet"] .sp-thumb,
+html[data-theme="violet"] .quality-badge { border-radius: 3px; }
+
+html[data-theme="violet"] .btn.primary,
+html[data-theme="violet"] .btn.primary:hover:not(:disabled),
+html[data-theme="violet"] .actions .btn.primary,
+html[data-theme="violet"] .actions .btn.primary:hover:not(:disabled),
+html[data-theme="violet"] .sp-play,
+html[data-theme="violet"] .sp-play:hover,
+html[data-theme="violet"] .req-btn.primary,
+html[data-theme="violet"] .req-btn.primary:hover:not(:disabled),
+html[data-theme="violet"] .pill.active,
+html[data-theme="violet"] .skip-intro-overlay,
+html[data-theme="violet"] .badge { background: var(--grad); color: #fff; }
+html[data-theme="violet"] .btn.primary:hover:not(:disabled),
+html[data-theme="violet"] .sp-play:hover { filter: brightness(1.15); }
+html[data-theme="violet"] .btn,
+html[data-theme="violet"] .actions .btn,
+html[data-theme="violet"] .sp-btn,
+html[data-theme="violet"] .restart-btn,
+html[data-theme="violet"] .skip-intro-overlay,
+html[data-theme="violet"] .sheet-backdrop .sheet .btn { border-radius: 999px; }
+html[data-theme="violet"] .progress i,
+html[data-theme="violet"] .mini-progress i,
+html[data-theme="violet"] .sp-prog { background: var(--grad); }
+html[data-theme="violet"] .account-btn,
+html[data-theme="violet"] .avatar { background: var(--grad); color: #fff; }
+/* Sora is wide: keep "Night blue" on one line in the picker. */
+html[data-theme="violet"] .theme-option { font-size: 10px; }
+html[data-theme="violet"] .tv-btn:not(.is-connect) { border: 1px solid rgba(160, 130, 255, 0.35); }
+html[data-theme="violet"] .sheet-backdrop .sheet {
+  background: linear-gradient(to bottom, #2a1a52, var(--surface) 55%);
+  border: 1px solid rgba(160, 130, 255, 0.3); border-radius: 8px; -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+
+@media not all and (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  html[data-theme="violet"] .card-poster,
+  html[data-theme="violet"] .skel-card-poster { width: 138px; }
+  html[data-theme="violet"] .card-thumb,
+  html[data-theme="violet"] .skel-card-thumb { width: 256px; }
+  html[data-theme="violet"] .grid .card,
+  html[data-theme="violet"] .grid .skel-card { width: auto; }
+  html[data-theme="violet"] .hero .hero-fade { background: linear-gradient(to bottom, rgba(70, 30, 150, 0) 25%, rgba(70, 30, 150, 0.6) 68%, var(--bg) 100%); }
+  html[data-theme="violet"] .shell .tabbar button.active::before {
+    content: ''; position: absolute; top: -1px; left: 14%; right: 14%; height: 2px; background: linear-gradient(90deg, #b45cff, #4d8dff);
+    box-shadow: 0 0 10px rgba(150, 90, 255, 0.8);
+  }
+}
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  html[data-theme="violet"] { --poster-w: clamp(176px, 10.6vw, 280px); --thumb-w: clamp(300px, 18.5vw, 470px); }
+  html[data-theme="violet"] .row h2,
+  html[data-theme="violet"] .cast h2,
+  html[data-theme="violet"] .episodes h2 { font-size: clamp(26px, 1.8vw, 34px); }
+  html[data-theme="violet"] .row + .row { padding-top: 24px; }
+  html[data-theme="violet"] .sp-shade {
+    background:
+      linear-gradient(to top, var(--bg) 0%, var(--bg) 4%, rgba(var(--bg-rgb), 0.8) 14%, rgba(48, 18, 108, 0.4) 34%, rgba(60, 24, 130, 0) 56%),
+      linear-gradient(to right, rgba(20, 8, 48, 0.95) 0%, rgba(40, 16, 96, 0.78) 26%, rgba(60, 24, 130, 0.35) 50%, rgba(60, 24, 130, 0) 72%),
+      linear-gradient(to bottom, rgba(var(--bg-rgb), 0.55) 0%, rgba(var(--bg-rgb), 0) 18%);
+  }
+  html[data-theme="violet"] .details-hero .hero-fade {
+    background:
+      linear-gradient(to top, var(--bg) 0%, rgba(var(--bg-rgb), 0.7) 14%, rgba(50, 20, 110, 0.4) 30%, rgba(70, 30, 150, 0) 55%),
+      linear-gradient(to right, rgba(26, 10, 62, 0.95) 0%, rgba(50, 20, 110, 0.7) 34%, rgba(70, 30, 150, 0) 68%);
+  }
+  html[data-theme="violet"] .topbar-tabs button::after { left: 8px; right: 8px; background: linear-gradient(90deg, #b45cff, #4d8dff); }
+}
+
+
+/* ==========================================================================
+   Ocean: clean and practical. Chevrons after row titles, thumbnails on a solid caption strip, square cyan buttons,
+   a flat slate bar with an accent line over the active tab.
+   ========================================================================== */
+html[data-theme="ocean"] {
+  --bg: #0f171e; --bg-rgb: 15, 23, 30;
+  --surface: #1a242f; --surface-2: #25323f;
+  --fg: #f2f4f5; --muted: #8b9fab; --muted-rgb: 139, 159, 171; --fg-soft: #c8d3da;
+  --accent: #1aa7ec; --accent-rgb: 26, 167, 236; --accent-hover: #4fc0f5; --on-accent: #04141f;
+  --radius: 4px;
+  --scrollbar: #35475a; --surface-hover: #30404f; --item-hover: #2c3a49; --loading-top: #17212b; --placeholder: #465868; --dot: #5b6f80;
+  --glass-rgb: 26, 36, 47; --glass-dense-rgb: 18, 27, 36; --glass-row-solid: rgb(40, 53, 66); --glass-active-solid: rgb(53, 70, 86); --glass-text-muted: #b7c5cf;
+  --card-edge: inset 0 0 0 2px var(--accent);
+  --bar-bg: #1b2530;
+}
+html[data-theme="ocean"] body { font-family: 'Open Sans Variable', system-ui, sans-serif; }
+
+html[data-theme="ocean"] .row h2,
+html[data-theme="ocean"] .cast h2,
+html[data-theme="ocean"] .episodes h2 { font-weight: 800; }
+html[data-theme="ocean"] .row > h2::after,
+html[data-theme="ocean"] .cast > h2::after { content: '\203A'; margin-left: 8px; color: var(--accent); font-size: 1.35em; font-weight: 600; line-height: 0; }
+html[data-theme="ocean"] .row-link .icon { display: none; }
+html[data-theme="ocean"] .card-art,
+html[data-theme="ocean"] .skel-art,
+html[data-theme="ocean"] .ep-art,
+html[data-theme="ocean"] .poster,
+html[data-theme="ocean"] .card-cell::before,
+html[data-theme="ocean"] .sp-thumb { border-radius: 4px; }
+html[data-theme="ocean"] .card-title { font-weight: 700; color: #fff; }
+html[data-theme="ocean"] .card-thumb .card-art { border-radius: 4px 4px 0 0; }
+html[data-theme="ocean"] .card-thumb .card-title { margin-top: 0; padding: 8px 10px 0; background: var(--surface-2); }
+html[data-theme="ocean"] .card-thumb .card-sub { margin-top: 0; padding: 0 10px 8px; background: var(--surface-2); border-radius: 0 0 4px 4px; color: #a9bcc8; }
+html[data-theme="ocean"] .card-thumb .card-title:last-child { padding-bottom: 8px; border-radius: 0 0 4px 4px; }
+
+html[data-theme="ocean"] .btn,
+html[data-theme="ocean"] .actions .btn,
+html[data-theme="ocean"] .sp-btn,
+html[data-theme="ocean"] .restart-btn,
+html[data-theme="ocean"] .btn-small,
+html[data-theme="ocean"] .req-btn,
+html[data-theme="ocean"] .pill,
+html[data-theme="ocean"] .lib-btn,
+html[data-theme="ocean"] .lib-chip,
+html[data-theme="ocean"] .tv-btn,
+html[data-theme="ocean"] .account-btn,
+html[data-theme="ocean"] .avatar,
+html[data-theme="ocean"] .badge,
+html[data-theme="ocean"] .skip-intro-overlay,
+html[data-theme="ocean"] .sheet-backdrop .sheet .btn,
+html[data-theme="ocean"] .sheet-backdrop .sheet .tv-item { border-radius: 4px; }
+html[data-theme="ocean"] .btn.primary,
+html[data-theme="ocean"] .sp-play { font-weight: 800; }
+html[data-theme="ocean"] .sheet-backdrop .sheet {
+  background: var(--surface); border: 0; border-top: 3px solid var(--accent); border-radius: 4px;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+
+@media not all and (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  html[data-theme="ocean"] .segmented button { border-radius: 2px; }
+  html[data-theme="ocean"] .shell .tabbar button.active::before { content: ''; position: absolute; top: -1px; left: 8px; right: 8px; height: 3px; background: var(--accent); }
+  html[data-theme="ocean"] .shell .tabbar button.active .icon { color: var(--accent); }
+}
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  /* The art keeps its size on hover (it would slide over the caption strip): it gets an accent frame instead. */
+  html[data-theme="ocean"] .card:hover .card-art,
+  html[data-theme="ocean"] .card-cell:hover .card-art,
+  html[data-theme="ocean"] .card-cell:focus-within .card-art { transform: none; outline: 2px solid var(--accent); outline-offset: -2px; }
+  html[data-theme="ocean"] .card-cell::before { transform: none; }
+  html[data-theme="ocean"] .topbar-tabs button { font-weight: 700; }
+  html[data-theme="ocean"] .topbar-tabs button::after { left: 0; right: 0; bottom: 0; height: 3px; border-radius: 0; }
+}
+
+
+/* ==========================================================================
+   Graphite: minimal and elegant. Tight type and very large titles, big soft corners and shadows, white pill buttons,
+   a floating dock as the tab bar.
+   ========================================================================== */
+html[data-theme="graphite"] {
+  --bg: #0e0e10; --bg-rgb: 14, 14, 16;
+  --surface: #1c1c1f; --surface-2: #2a2a2e;
+  --fg: #f5f5f7; --muted: #9a9a9f; --muted-rgb: 154, 154, 159; --fg-soft: #cfcfd3;
+  --accent: #f5f5f7; --accent-rgb: 245, 245, 247; --accent-hover: #ffffff; --on-accent: #000;
+  --radius: 16px;
+  --scrollbar: #3a3a3c; --surface-hover: #353539; --item-hover: #2f2f33; --loading-top: #18181b; --placeholder: #48484a; --dot: #636366;
+  --glass-rgb: 44, 44, 48; --glass-dense-rgb: 28, 28, 31; --glass-row-solid: rgb(50, 50, 54); --glass-active-solid: rgb(64, 64, 68); --glass-text-muted: #c7c7cc;
+  --card-edge: none;
+}
+html[data-theme="graphite"] body { font-family: 'Inter Variable', system-ui, sans-serif; }
+
+html[data-theme="graphite"] h1,
+html[data-theme="graphite"] h2,
+html[data-theme="graphite"] .sheet-head-text strong { letter-spacing: -0.025em; }
+html[data-theme="graphite"] .row h2,
+html[data-theme="graphite"] .cast h2,
+html[data-theme="graphite"] .episodes h2 { font-size: 20px; font-weight: 600; }
+html[data-theme="graphite"] .card-art,
+html[data-theme="graphite"] .skel-art,
+html[data-theme="graphite"] .card-cell::before { border-radius: 16px; }
+html[data-theme="graphite"] .card-art,
+html[data-theme="graphite"] .poster { box-shadow: 0 10px 22px rgba(0, 0, 0, 0.7); }
+html[data-theme="graphite"] .ep-art,
+html[data-theme="graphite"] .poster,
+html[data-theme="graphite"] .sp-thumb { border-radius: 14px; }
+html[data-theme="graphite"] .card-title { letter-spacing: -0.01em; }
+
+html[data-theme="graphite"] .btn,
+html[data-theme="graphite"] .actions .btn,
+html[data-theme="graphite"] .sp-btn,
+html[data-theme="graphite"] .restart-btn,
+html[data-theme="graphite"] .skip-intro-overlay,
+html[data-theme="graphite"] .sheet-backdrop .sheet .btn { border-radius: 999px; }
+html[data-theme="graphite"] .btn.secondary,
+html[data-theme="graphite"] .actions .btn.secondary,
+html[data-theme="graphite"] .restart-btn,
+html[data-theme="graphite"] .sp-info { background: rgba(125, 125, 135, 0.28); color: #fff; }
+html[data-theme="graphite"] .actions .btn.secondary:hover:not(:disabled),
+html[data-theme="graphite"] .sp-info:hover { background: rgba(145, 145, 155, 0.42); }
+html[data-theme="graphite"] .btn.danger:not(.solid) { color: #ff6b6b; }
+html[data-theme="graphite"] .quick-actions { border: 0; }
+html[data-theme="graphite"] .tile-circle { width: 44px; height: 44px; border-radius: 50%; background: rgba(125, 125, 135, 0.22); }
+html[data-theme="graphite"] .quality-badge { border: 0; border-radius: 999px; padding: 1px 8px; background: rgba(125, 125, 135, 0.26); color: #e5e5ea; }
+html[data-theme="graphite"] .sheet-backdrop .sheet { border-radius: 30px; }
+
+@media not all and (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  html[data-theme="graphite"] .segmented,
+  html[data-theme="graphite"] .segmented button { border-radius: 999px; }
+  html[data-theme="graphite"] .details h1 { font-size: 32px; font-weight: 800; letter-spacing: -0.035em; line-height: 1.08; }
+  html[data-theme="graphite"]:not(.ios-glass) .sheet-backdrop { padding: 0 8px max(8px, var(--safe-bottom)); }
+  /* The dock: a pill that floats clear of the screen edges. */
+  html[data-theme="graphite"] .shell .bottom { background: transparent; }
+  html[data-theme="graphite"] .shell .tabbar {
+    height: 62px; margin: 0 calc(24px + var(--safe-right)) 0 calc(24px + var(--safe-left)); padding: 5px; gap: 2px;
+    border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 999px; background: rgba(var(--glass-rgb), 0.72);
+    -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+  }
+  html[data-theme="graphite"]:not(.ios-glass) .shell .bottom:not(:empty) { padding-bottom: max(8px, calc(var(--safe-bottom) - 12px)); }
+  html[data-theme="graphite"] .shell .tab-pill { display: none; }
+  html[data-theme="graphite"] .shell .tabbar button { color: #8e8e93; font-size: 11px; font-weight: 600; }
+  html[data-theme="graphite"] .shell .tabbar button.active { color: #fff; }
+  html[data-theme="graphite"] .shell .mini { margin-left: calc(12px + var(--safe-left)); margin-right: calc(12px + var(--safe-right)); border-radius: 20px; }
+  /* "On" in the player: the accent is as white as the text, so it also needs a fill (the desktop player has a dot). */
+  html[data-theme="graphite"] .pc-cc.on,
+  html[data-theme="graphite"] .pcu-chip.on { background: var(--accent); color: var(--on-accent); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  html[data-theme="graphite"] .shell .tabbar { background: rgb(var(--glass-rgb)); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  html[data-theme="graphite"] .row h2,
+  html[data-theme="graphite"] .cast h2,
+  html[data-theme="graphite"] .episodes h2 { font-size: 22px; }
+  html[data-theme="graphite"] .details h1 { font-size: clamp(48px, 5.6vw, 88px); font-weight: 800; letter-spacing: -0.045em; line-height: 1; }
+  html[data-theme="graphite"] .sp-title { font-size: clamp(48px, 4.9vw, 104px); letter-spacing: -0.045em; }
+  html[data-theme="graphite"] .sp-title.long { font-size: clamp(42px, 4.2vw, 84px); }
+  html[data-theme="graphite"] .sp-title.xlong { font-size: clamp(34px, 3.1vw, 64px); }
+  html[data-theme="graphite"] .card:hover .card-art,
+  html[data-theme="graphite"] .card-cell:hover .card-art,
+  html[data-theme="graphite"] .card-cell:focus-within .card-art { transform: scale(1.05); }
+  html[data-theme="graphite"] .card-cell::before { transform: scale(1.05); }
+  html[data-theme="graphite"] .topbar-tabs { padding: 3px; border-radius: 999px; background: rgba(125, 125, 135, 0.24); }
+  html[data-theme="graphite"] .topbar-tabs button { height: 34px; padding: 0 18px; border-radius: 999px; font-size: 14px; }
+  html[data-theme="graphite"] .topbar-tabs button::after { display: none; }
+  html[data-theme="graphite"] .topbar-tabs button.active { background: #f5f5f7; color: #000; }
+}
+
+
+/* ==========================================================================
+   Shared by Starlight, Violet and Ocean (phone layout): a solid bar docked to the bottom edge instead of the plain or
+   glass bar; --bar-bg is set in each theme. The mini player sits above it.
+   ========================================================================== */
+@media not all and (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  html[data-theme="starlight"] .shell .bottom,
+  html[data-theme="violet"] .shell .bottom,
+  html[data-theme="ocean"] .shell .bottom { background: transparent; padding-bottom: 0; }
+  html[data-theme="starlight"] .shell .tabbar,
+  html[data-theme="violet"] .shell .tabbar,
+  html[data-theme="ocean"] .shell .tabbar {
+    --pad: max(0px, calc(var(--safe-bottom) - 14px));
+    height: calc(var(--tabbar-h) + var(--pad)); margin: 0; padding: 0 var(--safe-right) var(--pad) var(--safe-left); gap: 0;
+    border: 0; border-top: 1px solid rgba(255, 255, 255, 0.09); border-radius: 0; background: var(--bar-bg);
+    -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none;
+  }
+  html[data-theme="starlight"] .shell .tab-pill,
+  html[data-theme="violet"] .shell .tab-pill,
+  html[data-theme="ocean"] .shell .tab-pill { display: none; }
+  html[data-theme="starlight"] .shell .tabbar button,
+  html[data-theme="violet"] .shell .tabbar button,
+  html[data-theme="ocean"] .shell .tabbar button { position: relative; color: var(--muted); }
+  html[data-theme="starlight"] .shell .tabbar button.active,
+  html[data-theme="violet"] .shell .tabbar button.active,
+  html[data-theme="ocean"] .shell .tabbar button.active { color: #fff; }
+  html[data-theme="starlight"] .shell .tabbar .tab-icon .icon,
+  html[data-theme="violet"] .shell .tabbar .tab-icon .icon,
+  html[data-theme="ocean"] .shell .tabbar .tab-icon .icon { width: 25px; height: 25px; }
+  html[data-theme="starlight"] .shell .mini,
+  html[data-theme="violet"] .shell .mini,
+  html[data-theme="ocean"] .shell .mini {
+    height: var(--mini-h); margin: 0 8px 6px; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: var(--radius); background: var(--surface);
+    -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+  }
+  html[data-theme="starlight"].ios-glass .shell .mini,
+  html[data-theme="violet"].ios-glass .shell .mini,
+  html[data-theme="ocean"].ios-glass .shell .mini { margin-bottom: 0; }
+  html[data-theme="starlight"] .shell .mini-progress,
+  html[data-theme="violet"] .shell .mini-progress,
+  html[data-theme="ocean"] .shell .mini-progress { left: 0; right: 0; bottom: 0; height: 2px; border-radius: 0; }
+}
+/* Desktop: the floating mini player takes the theme's surface and corners. */
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  html[data-theme="starlight"] .mini::before { background: rgba(17, 26, 72, 0.92); }
+  html[data-theme="violet"] .mini::before { background: rgba(34, 22, 64, 0.9); }
+  html[data-theme="ocean"] .mini::before { background: var(--surface-2); }
+  html[data-theme="graphite"] .mini::before { background: rgba(44, 44, 48, 0.72); }
+  html[data-theme="starlight"] .mini { border-radius: 10px; }
+  html[data-theme="violet"] .mini { border-radius: 4px; border-color: rgba(160, 130, 255, 0.3); }
+  html[data-theme="ocean"] .mini { border-radius: 4px; }
+  html[data-theme="graphite"] .mini { border-radius: 24px; }
+  html[data-theme="starlight"] .sheet-backdrop .sheet.menu { border-radius: 12px; }
+}

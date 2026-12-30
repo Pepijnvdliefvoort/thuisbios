@@ -276,3 +276,9 @@ const PRIVATE_IDS_KEY = 'thuisbios.remote.privateIds';
 /** The private library's item ids from the last start, so they are hidden at once and offline. Null when never saved. */
 export const loadPrivateIds = (): PrivateSet | null => parsePrivateSet(read(PRIVATE_IDS_KEY));
 export const savePrivateIds = (set: PrivateSet): void => write(PRIVATE_IDS_KEY, set.libraryIds.length > 0 ? serializePrivateSet(set) : '{}');
+
+const THEME_KEY = 'thuisbios.remote.theme';
+
+/** The theme id as stored on this device (unchecked, see theme.ts); null for the default. */
+export const loadStoredTheme = (): string | null => read(THEME_KEY);
+export const saveStoredTheme = (id: string | null): void => write(THEME_KEY, id);
